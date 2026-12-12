@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% import "_icons.html" as icon %}
+{% block content %}
+<div class="screen" style="gap:16px;padding-top:32px">
+  <div class="status">
+    <div class="badge ok" aria-hidden="true">{{ icon.check(26) }}</div>
+    <div role="status">
+      <h1 class="heading">{{ t.dry_run if r.dry_run else t.saved }}</h1>
+      <div class="muted" style="font-size:15px;margin-top:2px">{{ t.page }}: {{ r.title }}</div>
+    </div>
+  </div>
+  <p class="soft">{{ t.saving_note }}</p>
+  <ol class="steps">
+    {% for text in [t.step_1, t.step_2, t.step_3] %}
+    <li><span class="tick" aria-hidden="true">{{ icon.check(14) }}</span><span>{{ text }}</span></li>
+    {% endfor %}
+  </ol>
+  <div class="field">
+    <div class="small">{{ t.summary_label }}</div>
+    <div class="card box">{{ r.summary }}</div>
+  </div>
+  <div class="field">
+    <div class="small">{{ t.changes_label }}</div>
+    <ul class="changes">
+      {% for c in r.changes %}<li><s>{{ c.wrong }}</s><span class="muted" aria-hidden="true">{{ "←" if t.dir == "rtl" else "→" }}</span><b>{{ c.right }}</b></li>{% endfor %}
+    </ul>
+  </div>
+  <div class="grow"></div>
+  <form method="post" action="{{ url_for('views.after_save') }}" class="stack">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button type="submit" class="btn">{{ t.continue }}</button>
+    {% if diff %}<a class="btn secondary" href="{{ diff }}" target="_blank" rel="noopener">{{ t.view_edit }}</a>{% endif %}
+  </form>
+</div>
+{% endblock %}

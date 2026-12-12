@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="screen">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">Î</div>
+    <div>
+      <div class="title">{{ t.app_name }}</div>
+      <div class="subtitle">{{ t.app_subtitle }}</div>
+    </div>
+  </div>
+  {% for message in get_flashed_messages() %}<p class="flash" role="alert">{{ message }}</p>{% endfor %}
+  <p class="tagline">{{ t.tagline }}</p>
+  <ol class="how">
+    {% for text in [t.how_1, t.how_2, t.how_3] %}
+    <li><span class="n" aria-hidden="true">{{ loop.index }}</span><span>{{ text }}</span></li>
+    {% endfor %}
+  </ol>
+  <div class="grow"></div>
+  {% if not user %}
+  <div class="stack">
+    <a class="btn" href="{{ url_for('auth.login') }}">{{ t.sign_in }}</a>
+    <p class="note center">{{ t.sign_in_note }}</p>
+  </div>
+  {% else %}
+  <div class="stack">
+    <form method="post" action="{{ url_for('auth.logout') }}" class="card account">
+      <div class="who"><div class="small">{{ t.account }}</div><div class="name">{{ user }}</div></div>
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button type="submit" class="link-btn">{{ t.sign_out }}</button>
+    </form>
+    {% if open_count %}
+    <div class="note">{{ t.open_stat.format(n=number(open_count)) }}{% if last_scan %} {{ t.last_scan.format(date=last_scan) }}{% endif %}</div>
+    <form method="post" action="{{ url_for('views.new_round') }}" class="stack">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <fieldset style="border:0;margin:0;padding:0" class="stack">
+        <legend class="label" style="padding:0;margin-bottom:8px">{{ t.round_size }}</legend>
+        <div class="sizes">
+          {% for n in sizes %}
+          <input type="radio" name="size" id="size-{{ n }}" value="{{ n }}"{% if n == size %} checked{% endif %}>
+          <label for="size-{{ n }}">{{ n }}</label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <button type="submit" class="btn">{{ t.start }}</button>
+    </form>
+    {% else %}
+    <p class="note">{{ t.nothing_open }}</p>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

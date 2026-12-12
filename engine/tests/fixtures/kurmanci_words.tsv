@@ -1,0 +1,53 @@
+# word	expected	note
+sêv	ok	noun, feminine
+sêvê	ok	oblique, feminine
+sêva	ok	ezafe, feminine
+sêvên	ok	ezafe plural
+sêvekê	ok	indefinite oblique, feminine
+gundî	ok	oblique, masculine
+gundekî	ok	indefinite oblique, masculine
+gundino	ok	vocative plural
+bajêr	ok	alternative oblique of bajar (alt.çem.yj)
+riya	ok	ezafe of rê
+deriyê	ok	ezafe of derî
+çirayê	ok	oblique of çira, after a vowel
+Kurdistanê	ok	proper noun, oblique
+kirinê	ok	infinitive, oblique
+dikim	ok	present
+nakim	ok	present, negative
+bikim	ok	subjunctive
+meke	ok	imperative, negative
+dikir	ok	imperfect
+nedikir	ok	imperfect, negative
+kiriye	ok	perfect
+kiribû	ok	pluperfect
+bikira	ok	past conditional
+kirî	ok	participle
+nekirî	ok	participle, negative
+dîtim	ok	past transitive, object agreement
+terim	ok	çûn, present
+narim	ok	çûn, present negative
+têm	ok	hatin, present
+nayêm	ok	hatin, present negative
+werim	ok	hatin, subjunctive
+radikevim	ok	raketin, preverb
+ranakevim	ok	raketin, preverb negative
+nizanim	ok	zanîn, irregular negative
+dimijînim	ok	mijandin, stems inferred from -andin
+digerim	ok	gerîn, stems inferred from -în
+mezintir	ok	comparative
+mezintira	ok	comparative, ezafe
+xweş	ok	adjective
+mezûr	ok	lemma whose part of speech is not set
+kurd	ok	lowercase, as Wîkîferheng writes it
+Kurd	wrong	marked {{şaşî}}: write kurd
+Kurdî	wrong	marked {{şaşî}}: write kurdî
+mehne	wrong	{{guherto|mane}}
+derbaz	wrong	{{rastnivîs|ku|derbas}}
+siyasa	wrong	{{guharto|ku|siyaset}}
+projekt	wrong	{{guharto|ku|proje}}
+dikiribû	wrong	di- does not combine with the pluperfect
+biraket	wrong	preverb verbs take no bi-
+dikım	wrong	Turkish dotless ı
+xwes	wrong	missing cedilla
+kurdi	wrong	missing circumflex

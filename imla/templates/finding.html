@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% import "_icons.html" as icon %}
+{% block content %}
+<div class="topbar">
+  <form method="post" action="{{ url_for('views.end_round') }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button type="submit" class="icon-btn" aria-label="{{ t.end_round }}">{{ icon.close() }}</button>
+  </form>
+  <div class="bar" role="progressbar" aria-label="{{ t.progress }}" aria-valuemin="0" aria-valuemax="{{ total }}" aria-valuenow="{{ current }}">
+    <div style="width: {{ (current * 100 / total) | round | int }}%"></div>
+  </div>
+  <div class="count">{{ current }} / {{ total }}</div>
+</div>
+<form method="post" action="{{ url_for('views.decide') }}" style="display:contents">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="id" value="{{ f.id }}">
+  <div class="body">
+    <div class="article">
+      <div class="who"><div class="small">{{ t.article }}</div><div class="page-title">{{ f.title }}</div></div>
+      <a class="open" href="{{ article }}" target="_blank" rel="noopener" aria-label="{{ t.open_article }}" title="{{ t.open_article }}">{{ icon.external() }}</a>
+    </div>
+    <div class="field">
+      <div class="label">{{ t.not_in_dict }}</div>
+      <div class="card sentence" dir="auto">{{ f.before }}<strong class="wrong">{{ f.word }}</strong>{{ f.after }}</div>
+    </div>
+    <div class="field">
+      <label class="label" for="instead-word">{{ t.instead }}</label>
+      <input id="instead-word" class="instead" name="instead" type="text" dir="auto" autocomplete="off" autocapitalize="off" spellcheck="false" value="{{ f.suggestions[0].word if f.suggestions else f.word }}">
+      {% if f.suggestions %}
+      <div class="options" role="radiogroup" aria-label="{{ t.suggestion }}">
+        {% for s in f.suggestions %}
+        <input type="radio" name="pick" id="pick-{{ loop.index0 }}" value="{{ s.word }}"{% if loop.first %} checked{% endif %}>
+        <label for="pick-{{ loop.index0 }}"><span class="ring" aria-hidden="true"></span><span>{{ s.word }}</span></label>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+    {% for s in f.suggestions %}{% if s.meaning or s.translations %}
+    <div class="meaning" data-meaning="{{ loop.index0 }}"{% if not loop.first %} hidden{% endif %}>
+      {% if s.meaning %}
+      <div class="lemma">{{ s.meaning.lemma }}</div>
+      <div class="pos">{{ s.meaning.pos }}</div>
+      <div class="text">• {{ s.meaning.text }}</div>
+      <div class="src">{{ t.source }}</div>
+      {% endif %}
+      {% if s.translations %}
+      <div class="translations">
+        {% if not s.meaning %}<div class="lemma">{{ s.translations.entry }}</div>{% endif %}
+        {% set items = s.translations["items"] %}
+        <div class="text"><span class="lang">{{ t.turkish }}:</span> <span lang="tr">{{ items | map(attribute="turkish") | select | join(", ") }}</span></div>
+        <div class="text"><span class="lang">{{ t.english }}:</span> <span lang="en">{{ items | map(attribute="english") | select | join(", ") }}</span></div>
+        {% if items | map(attribute="persian") | select | list %}
+        <div class="text"><span class="lang">{{ t.persian }}:</span> <span lang="fa" dir="rtl">{{ items | map(attribute="persian") | select | join("، ") }}</span></div>
+        {% endif %}
+        <div class="src">{{ t.translations_source }}</div>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}{% endfor %}
+    {% if limited %}<div class="note small">{{ t.translations_limit }}</div>{% endif %}
+  </div>
+  <div class="actions">
+    <button type="submit" name="action" value="change" class="btn">{{ t.change }}</button>
+    <div class="pair">
+      <button type="submit" name="action" value="skip" class="btn secondary">{{ t.skip }}</button>
+      <button type="submit" name="action" value="correct" class="btn secondary">{{ icon.check(18, "var(--ok)") }}{{ t.is_correct }}</button>
+    </div>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='imla.js') }}"></script>{% endblock %}

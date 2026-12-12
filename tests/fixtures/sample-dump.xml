@@ -1,0 +1,38 @@
+<mediawiki xmlns="http://www.mediawiki.org/xml/export-0.11/" version="0.11" xml:lang="ku">
+  <page>
+    <title>Çemê Dîcleyê</title>
+    <ns>0</ns>
+    <id>11</id>
+    <revision>
+      <id>1001</id>
+      <timestamp>2026-12-01T10:00:00Z</timestamp>
+      <text xml:space="preserve">{{Agahîdank çem|nav=Dîcle}}
+'''Çemê Dîcleyê''' ji çiyayên Torosê dest pê dike û ber bi başur ve diherike.
+Dîcle û Ferat li nêzîkî Besrayê digehîjin hev.&lt;ref&gt;Çavkanî&lt;/ref&gt;
+Li ser çem gelek pirên kevn hene ku hinek ji wan ji zemenê [[Roma]]yiyan mane.
+[[Kategorî:Çem]]</text>
+    </revision>
+  </page>
+  <page>
+    <title>Kulîlka berfê</title>
+    <ns>0</ns>
+    <id>12</id>
+    <revision>
+      <id>1002</id>
+      <timestamp>2026-12-01T10:00:00Z</timestamp>
+      <text xml:space="preserve">'''Kulîlka berfê''' nebateke bicûk e ku di destpêka biharê de şîn dibe.
+Kulilkên wê spî ne û serê xwe ber bi erdê ve xwar dikin. Ev nebat li deşt û zozanen bilind şîn dibe.</text>
+    </revision>
+  </page>
+  <page>
+    <title>Beralîkirin</title>
+    <ns>0</ns>
+    <id>13</id>
+    <redirect title="Kulîlka berfê" />
+    <revision>
+      <id>1003</id>
+      <timestamp>2026-12-01T10:00:00Z</timestamp>
+      <text xml:space="preserve">#BERALÎKIRIN [[Kulîlka berfê]]</text>
+    </revision>
+  </page>
+</mediawiki>

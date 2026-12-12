@@ -1,0 +1,10 @@
+# Made-up test dictionary in the Weqf files' format; not Weqf data.
+SET UTF-8
+FLAG long
+TRY aeirnîdkêoltbmshşzûwgvyxçjupqfc
+MAP 2
+MAP iî
+MAP eê
+REP 2
+REP ^kitab$ kitêb
+REP ^partiyê$ partîyê

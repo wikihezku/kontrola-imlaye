@@ -1,0 +1,3 @@
+# toolforge webservice start reads this file.
+type: buildservice
+mount: none

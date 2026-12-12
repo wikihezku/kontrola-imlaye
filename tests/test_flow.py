@@ -1,0 +1,93 @@
+import re
+
+from tests.conftest import PAGE_TEXT
+
+
+def csrf(response) -> str:
+    return re.search(r'name="csrf" value="([^"]+)"', response.get_data(as_text=True)).group(1)
+
+
+def login_and_start(client, size=10):
+    client.get("/login?name=Hejar")
+    page = client.get("/")
+    assert "Hejar" in page.get_data(as_text=True)
+    return client.post("/round", data={"csrf": csrf(page), "size": size}, follow_redirects=True)
+
+
+def decide(client, response, action, **extra):
+    html = response.get_data(as_text=True)
+    finding_id = re.search(r'name="id" value="(\d+)"', html).group(1)
+    data = {"csrf": csrf(response), "id": finding_id, "action": action}
+    data.update(extra)
+    return client.post("/round/decide", data=data, follow_redirects=True)
+
+
+def test_start_screen_signed_out(client):
+    html = client.get("/").get_data(as_text=True)
+    assert "Bi hesabê Wîkîpediyayê têkeve" in html
+
+
+def test_post_without_csrf_is_refused(client):
+    client.get("/login")
+    assert client.post("/round", data={"size": 10}).status_code == 400
+
+
+def test_round_saves_one_edit_per_page(client, fake_wiki, app):
+    first = login_and_start(client)
+    html = first.get_data(as_text=True)
+    assert "Ne di ferhengê de" in html and ">dur<" in html and "dûr" in html
+    second = decide(client, first, "change", instead="dûr", pick="dûr")
+    assert "kewirên" in second.get_data(as_text=True)
+    # No JavaScript: the box keeps the first suggestion and the second one is picked.
+    saved = decide(client, second, "change", instead="kevirên", pick="keviran")
+    html = saved.get_data(as_text=True)
+    assert "Hat qeydkirin" in html and "Rastkirina îmlayê: 2 kelîme (Kontrola Îmlayê)" in html
+    assert len(fake_wiki.edits) == 1
+    edit = fake_wiki.edits[0]
+    assert edit["baserevid"] == 100
+    assert "Ji dûr ve" in edit["text"] and "bi keviran zer" in edit["text"]
+    assert "<ref>dur</ref>" in edit["text"]
+    done = client.post("/round/continue", data={"csrf": csrf(saved)}, follow_redirects=True)
+    html = done.get_data(as_text=True)
+    assert "Dewr qediya, spas!" in html
+    stats = app.extensions["imla.store"].stats()
+    assert stats["findings"] == {"fixed": 2}
+    assert stats["decisions"] == {"fixed": 2}
+
+
+def test_skip_and_correct_save_nothing(client, fake_wiki, app):
+    first = login_and_start(client)
+    second = decide(client, first, "skip")
+    done = decide(client, second, "correct")
+    assert "Dewr qediya, spas!" in done.get_data(as_text=True)
+    assert fake_wiki.edits == []
+    assert app.extensions["imla.store"].stats()["decisions"] == {"skip": 1, "correct": 1}
+
+
+def test_changed_page_shows_error_and_can_be_skipped(client, fake_wiki, app):
+    first = login_and_start(client)
+    fake_wiki.page_obj.text = PAGE_TEXT.replace("Ji dur ve", "Ji dûr ve")
+    second = decide(client, first, "change", instead="dûr")
+    error = decide(client, second, "change", instead="kevirên")
+    assert "Rûpel piştî kontrolê hatiye guhartin" in error.get_data(as_text=True)
+    assert fake_wiki.edits == []
+    done = client.post("/round/continue", data={"csrf": csrf(error)}, follow_redirects=True)
+    assert "Dewr qediya, spas!" in done.get_data(as_text=True)
+    assert app.extensions["imla.store"].stats()["findings"] == {"open": 2}
+
+
+def test_rescan_keeps_words_marked_correct(app):
+    from tests.conftest import finding_row
+    store = app.extensions["imla.store"]
+    item = store.finding(1)
+    store.decide(item, "correct")
+    added = store.replace_page(1, "Mêrdîn", 102, [finding_row(PAGE_TEXT, "dur", ["dûr"]), finding_row(PAGE_TEXT, "kewirên", ["kevirên"])])
+    assert added == 1
+
+
+def test_round_leaves_out_words_already_fixed_on_the_wiki(client, fake_wiki, app):
+    fake_wiki.page_obj.text = PAGE_TEXT.replace("Ji dur ve", "Ji dûr ve")
+    first = login_and_start(client)
+    html = first.get_data(as_text=True)
+    assert "kewirên" in html and "1 / 1" in html
+    assert app.extensions["imla.store"].stats()["findings"] == {"open": 1, "stale": 1}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% import "_icons.html" as icon %}
+{% block content %}
+<div class="screen" style="padding-top:44px;gap:18px">
+  <div class="badge warn big" aria-hidden="true">{{ icon.warn() }}</div>
+  {% if r.error == "changed" %}
+  <h1 role="alert" style="font-size:25px;line-height:1.25">{{ t.err_title }}</h1>
+  <p class="note" style="font-size:16px;line-height:1.5">{{ t.err_body }}</p>
+  {% else %}
+  <h1 role="alert" style="font-size:25px;line-height:1.25">{{ t.err_failed_title }}</h1>
+  <p class="note" style="font-size:16px;line-height:1.5">{{ t.err_failed_body }}</p>
+  {% endif %}
+  <div class="card" style="padding:14px 16px;display:flex;flex-direction:column;gap:4px">
+    <div class="small">{{ t.page }}</div>
+    <div class="page-title">{{ r.title }}</div>
+    {% if last_scan %}<div class="muted" style="font-size:14px">{{ t.last_scan.format(date=last_scan) }}</div>{% endif %}
+  </div>
+  <div class="grow"></div>
+  <div class="stack">
+    <form method="post" action="{{ url_for('views.retry') }}">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button type="submit" class="btn">{{ t.retry }}</button>
+    </form>
+    <form method="post" action="{{ url_for('views.after_save') }}">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button type="submit" class="btn secondary">{{ t.skip_page }}</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

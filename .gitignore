@@ -1,0 +1,19 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+instance/
+bin/
+obj/
+dist/
+.pytest_cache/
+*.sqlite
+.env
+*.tar.gz
+# Weqfa Mezopotamyayê data: used with the foundation's permission, never published
+*.xlsx
+*.trans
+weqf/
+weqf-upload/
+ku_mezopotamya.*
+!tests/fixtures/weqf-sample/ku_mezopotamya.*

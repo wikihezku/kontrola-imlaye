@@ -1,0 +1,16 @@
+# Load with: toolforge jobs load toolforge/jobs.yaml
+# The image is the tool's own build (toolforge build start ...); "scan" is the Procfile entry.
+- name: scan-dump
+  image: tool-kontrola-imlaye/tool-kontrola-imlaye:latest
+  command: scan --dump /public/dumps/public/kuwiki/latest/kuwiki-latest-pages-articles.xml.bz2
+  schedule: "17 3 4,22 * *"
+  mount: all
+  mem: 2Gi
+  emails: onfailure
+- name: scan-random
+  image: tool-kontrola-imlaye/tool-kontrola-imlaye:latest
+  command: scan --random 1000
+  schedule: "41 2 * * 1"
+  mount: all
+  mem: 1Gi
+  emails: onfailure

@@ -1,0 +1,18 @@
+The files ku_wikiferheng.aff, ku_wikiferheng.dic and ku_wikiferheng.def in this directory are
+derived from Wîkîferheng (https://ku.wiktionary.org/), the Kurdish Wiktionary.
+
+Copyright: Wîkîferheng contributors
+           https://ku.wiktionary.org/
+
+Licence:   Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
+           https://creativecommons.org/licenses/by-sa/4.0/
+
+Changes:   The word list and the short definitions were extracted from the Wîkîferheng XML
+           dump: entries were filtered to Kurmancî, inflected forms are generated from the
+           inflection templates, and the result was converted to Hunspell format. The dump
+           date is recorded in SOURCE.md.
+
+You may share and adapt these files, also commercially, as long as you give appropriate
+credit, link to the licence, indicate changes, and distribute your contributions under the
+same licence. This licence covers the data in this directory only; the code of this
+repository is under the MIT licence (LICENSE in the repository root).
