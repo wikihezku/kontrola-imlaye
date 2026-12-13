@@ -91,3 +91,15 @@ def test_round_leaves_out_words_already_fixed_on_the_wiki(client, fake_wiki, app
     html = first.get_data(as_text=True)
     assert "kewirên" in html and "1 / 1" in html
     assert app.extensions["imla.store"].stats()["findings"] == {"open": 1, "stale": 1}
+
+
+def test_dry_run_sends_no_edit_and_stores_no_decisions(client, fake_wiki, app):
+    app.config["DRY_RUN"] = True
+    first = login_and_start(client)
+    second = decide(client, first, "change", instead="dûr", pick="dûr")
+    saved = decide(client, second, "correct")
+    assert "Ceribandin: guhartin ne hat qeydkirin" in saved.get_data(as_text=True)
+    assert fake_wiki.edits == []
+    stats = app.extensions["imla.store"].stats()
+    assert stats["decisions"] == {}
+    assert stats["findings"] == {"open": 2}

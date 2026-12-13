@@ -145,7 +145,8 @@ Everything comes from environment variables; no secrets are kept in the reposito
 | `IMLA_RULES_OFF` | `Correction.Iy` | Weqf correction rules that are off, comma separated; `none` turns all of them on |
 | `IMLA_TRANSLATION_LIMIT` | `300` | Findings per editor and day shown with Weqf translations |
 | `IMLA_USER_AGENT` | `KontrolaImlaye/0.1 (...)` | User agent for API requests |
-| `IMLA_DEV_LOGIN`, `IMLA_DRY_RUN` | off | Development sign-in; save nothing to the wiki |
+| `IMLA_DEV_LOGIN` | off | Sign-in without OAuth, under any name (no Wikimedia account) |
+| `IMLA_DRY_RUN` | off | Send no edits to the wiki and store no decisions: a trial mode |
 
 ## Deploying to Toolforge
 

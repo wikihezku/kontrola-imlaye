@@ -138,15 +138,16 @@ def decide():
     action = request.form.get("action")
     value = _chosen(item, request.form.get("instead", ""), request.form.get("pick", ""))
     if action == "change" and value and value != item["word"]:
-        store().decide(item, "change", value)
-        state["outcomes"][str(finding_id)] = "change"
+        outcome = "change"
         state["choices"][str(finding_id)] = value
     elif action == "correct":
-        store().decide(item, "correct")
-        state["outcomes"][str(finding_id)] = "correct"
+        outcome = "correct"
     else:
-        store().decide(item, "skip")
-        state["outcomes"][str(finding_id)] = "skip"
+        outcome = "skip"
+    state["outcomes"][str(finding_id)] = outcome
+    # A dry run keeps decisions in the round only, so trial clicks change nothing in the database.
+    if not current_app.config["DRY_RUN"]:
+        store().decide(item, outcome, value if outcome == "change" else None)
     state["idx"] += 1
     page_id = item["page_id"]
     if _page_finished(state, page_id) and _changes(state, page_id):
