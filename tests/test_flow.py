@@ -22,9 +22,17 @@ def decide(client, response, action, **extra):
     return client.post("/round/decide", data=data, follow_redirects=True)
 
 
-def test_start_screen_signed_out(client):
+def test_start_screen_signed_out(client, app):
+    app.config["DEV_LOGIN"] = False
     html = client.get("/").get_data(as_text=True)
     assert "Bi hesabê Wîkîpediyayê têkeve" in html
+
+
+def test_start_screen_in_trial_mode(client, app):
+    app.config["DRY_RUN"] = True
+    html = client.get("/").get_data(as_text=True)
+    assert "Bê hesab biceribîne" in html and "Guhertoya ceribandinê" in html
+    assert "Bi hesabê Wîkîpediyayê têkeve" not in html
 
 
 def test_post_without_csrf_is_refused(client):

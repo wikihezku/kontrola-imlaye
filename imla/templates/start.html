@@ -18,8 +18,8 @@
   <div class="grow"></div>
   {% if not user %}
   <div class="stack">
-    <a class="btn" href="{{ url_for('auth.login') }}">{{ t.sign_in }}</a>
-    <p class="note center">{{ t.sign_in_note }}</p>
+    <a class="btn" href="{{ url_for('auth.login') }}">{{ t.sign_in_trial if dev_login else t.sign_in }}</a>
+    <p class="note center">{{ t.sign_in_trial_note if dry_run else t.sign_in_note }}</p>
   </div>
   {% else %}
   <div class="stack">

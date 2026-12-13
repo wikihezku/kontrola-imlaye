@@ -1,4 +1,4 @@
-// Picking a suggestion fills the box and shows its meaning; typing clears the pick.
+// Picking a suggestion fills the box and shows its sources; typing clears the pick.
 (function () {
   var box = document.getElementById('instead-word');
   if (!box) return;

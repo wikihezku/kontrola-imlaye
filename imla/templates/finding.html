@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block app_class %} wide{% endblock %}
 {% import "_icons.html" as icon %}
 {% block content %}
 <div class="topbar">
@@ -15,6 +16,7 @@
   <input type="hidden" name="csrf" value="{{ csrf }}">
   <input type="hidden" name="id" value="{{ f.id }}">
   <div class="body">
+    <div class="main-col">
     <div class="article">
       <div class="who"><div class="small">{{ t.article }}</div><div class="page-title">{{ f.title }}</div></div>
       <a class="open" href="{{ article }}" target="_blank" rel="noopener" aria-label="{{ t.open_article }}" title="{{ t.open_article }}">{{ icon.external() }}</a>
@@ -35,29 +37,34 @@
       </div>
       {% endif %}
     </div>
+    </div>
+    <div class="side-col">
     {% for s in f.suggestions %}{% if s.meaning or s.translations %}
-    <div class="meaning" data-meaning="{{ loop.index0 }}"{% if not loop.first %} hidden{% endif %}>
-      {% if s.meaning %}
-      <div class="lemma">{{ s.meaning.lemma }}</div>
-      <div class="pos">{{ s.meaning.pos }}</div>
-      <div class="text">• {{ s.meaning.text }}</div>
-      <div class="src">{{ t.source }}</div>
-      {% endif %}
+    <div class="sources" data-meaning="{{ loop.index0 }}"{% if not loop.first %} hidden{% endif %}>
       {% if s.translations %}
-      <div class="translations">
-        {% if not s.meaning %}<div class="lemma">{{ s.translations.entry }}</div>{% endif %}
-        {% set items = s.translations["items"] %}
-        <div class="text"><span class="lang">{{ t.turkish }}:</span> <span lang="tr">{{ items | map(attribute="turkish") | select | join(", ") }}</span></div>
-        <div class="text"><span class="lang">{{ t.english }}:</span> <span lang="en">{{ items | map(attribute="english") | select | join(", ") }}</span></div>
-        {% if items | map(attribute="persian") | select | list %}
-        <div class="text"><span class="lang">{{ t.persian }}:</span> <span lang="fa" dir="rtl">{{ items | map(attribute="persian") | select | join("، ") }}</span></div>
-        {% endif %}
-        <div class="src">{{ t.translations_source }}</div>
-      </div>
+      {% set items = s.translations["items"] %}
+      <section class="source">
+        <h2 class="source-title">{{ t.weqf }}<a href="{{ weqf_url }}{{ s.translations.entry | urlencode }}" target="_blank" rel="noopener" aria-label="{{ t.open_entry }}" title="{{ t.open_entry }}">&#8599;</a></h2>
+        <div class="headword">{{ s.translations.entry }}</div>
+        <dl class="rows">
+          {% for lang, key, code, sep in [(t.english, "english", "en", ", "), (t.persian, "persian", "fa", "، "), (t.turkish, "turkish", "tr", ", ")] %}
+          {% set text = items | map(attribute=key) | select | join(sep) %}
+          {% if text %}<dt>{{ lang }}</dt><dd lang="{{ code }}"{% if code == "fa" %} dir="rtl"{% endif %}>{{ text }}</dd>{% endif %}
+          {% endfor %}
+        </dl>
+      </section>
+      {% endif %}
+      {% if s.meaning %}
+      <section class="source">
+        <h2 class="source-title">{{ t.source }}<a href="{{ wiktionary_url }}{{ s.meaning.lemma | urlencode }}" target="_blank" rel="noopener" aria-label="{{ t.open_entry }}" title="{{ t.open_entry }}">&#8599;</a></h2>
+        <div class="headword">{{ s.meaning.lemma }}{% if s.meaning.pos %} <span class="pos">{{ s.meaning.pos }}</span>{% endif %}</div>
+        <p class="definition">{{ s.meaning.text }}</p>
+      </section>
       {% endif %}
     </div>
     {% endif %}{% endfor %}
     {% if limited %}<div class="note small">{{ t.translations_limit }}</div>{% endif %}
+    </div>
   </div>
   <div class="actions">
     <button type="submit" name="action" value="change" class="btn">{{ t.change }}</button>

@@ -43,7 +43,9 @@ def create_app(overrides: dict | None = None) -> Flask:
             session["csrf"] = secrets.token_urlsafe(24)
         lang = app.config["LANG"]
         return dict(t=i18n.strings(lang), lang=lang, csrf=session["csrf"], number=i18n.number,
-                    user=session.get("user"), wiki_url=app.config["WIKI_URL"])
+                    user=session.get("user"), wiki_url=app.config["WIKI_URL"],
+                    dev_login=app.config["DEV_LOGIN"], dry_run=app.config["DRY_RUN"],
+                    weqf_url="https://www.ferhengkurdi.com/?q=", wiktionary_url="https://ku.wiktionary.org/wiki/")
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     return app

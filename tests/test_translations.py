@@ -19,8 +19,10 @@ def with_translations(app, limit: int) -> None:
 def test_translations_show_under_the_suggestion(client, fake_wiki, app):
     with_translations(app, 10)
     html = login_and_start(client).get_data(as_text=True)
-    assert "Tirkî:" in html and "uzak" in html and "far" in html and 'dir="rtl">دور<' in html
-    assert "Tercume: Weqfa Mezopotamyayê" in html
+    assert "<dt>Tirkî</dt>" in html and "uzak" in html and "far" in html and 'dir="rtl">دور<' in html
+    # The Weqf's section comes before Wîkîferheng's, with English, Persian, then Turkish.
+    assert html.index("Weqfa Mezopotamyayê") < html.index('class="definition"')
+    assert html.index("<dt>Îngilîzî</dt>") < html.index("<dt>Farisî</dt>") < html.index("<dt>Tirkî</dt>")
 
 
 def test_translations_stop_at_the_daily_limit(client, fake_wiki, app):
