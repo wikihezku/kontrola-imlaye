@@ -19,7 +19,7 @@ STRINGS = {
         "pill_pages_label": "Rûpelên van kelîmeyan",
         "pill_pages_in": "li",
         "pill_pages": "rûpelan",
-        "pill_page": "rûpelî",
+        "pill_page": "rûpelê",
         "step_find": "Bibîne",
         "step_fix": "Rast bike",
         "step_save": "Qeyd bike",
