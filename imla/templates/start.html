@@ -28,18 +28,9 @@
   </figure>
   {% for message in get_flashed_messages() %}<p class="flash" role="alert">{{ message }}</p>{% endfor %}
   <ol class="steps">
-    <li class="step card">
-      <div class="pic find" aria-hidden="true"><span></span><span class="bad"></span><span></span><i>{{ icon.search() }}</i></div>
-      <span class="num" aria-hidden="true">1</span><span class="name">{{ t.step_find }}</span>
-    </li>
-    <li class="step card">
-      <div class="pic fix" aria-hidden="true"><s>{{ t.demo_wrong }}</s><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg><b>{{ t.demo_right }}</b></div>
-      <span class="num" aria-hidden="true">2</span><span class="name">{{ t.step_fix }}</span>
-    </li>
-    <li class="step card">
-      <div class="pic save" aria-hidden="true"><i>{{ icon.check(26) }}</i><span>+1</span></div>
-      <span class="num" aria-hidden="true">3</span><span class="name">{{ t.step_save }}</span>
-    </li>
+    <li><span class="ico">{{ icon.search() }}</span><span class="name">{{ t.step_find }}</span></li>
+    <li><span class="ico">{{ icon.pen() }}</span><span class="name">{{ t.step_fix }}</span></li>
+    <li><span class="ico done">{{ icon.check(20) }}</span><span class="name">{{ t.step_save }}</span></li>
   </ol>
   <div class="grow"></div>
   <div class="stack">

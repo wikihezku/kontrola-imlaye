@@ -230,7 +230,7 @@ def test_start_screen_shows_the_header_and_three_picture_steps(client):
     assert 'class="logo"' in html and ">Î<" not in html
     assert "Wîkîpediyaya kurdî," in html and "bê xeta îmlayê." in html
     assert 'class="wrong">kitab<' in html and "kitêb" in html and "kitêban" in html
-    assert html.count('class="step card"') == 3
+    assert html.count('<span class="ico') == 3
     assert all(name in html for name in ("Bibîne", "Rast bike", "Qeyd bike"))
     assert "<strong>2</strong> li bendê" in html and "Kontrola dawî" in html
 
@@ -238,7 +238,7 @@ def test_start_screen_shows_the_header_and_three_picture_steps(client):
 def test_signed_in_home_keeps_the_numbers_but_not_the_steps(client):
     client.get("/login")
     html = client.get("/").get_data(as_text=True)
-    assert "<strong>2</strong> li bendê" in html and 'class="step card"' not in html and "bê xeta îmlayê" not in html
+    assert "<strong>2</strong> li bendê" in html and 'class="steps"' not in html and "bê xeta îmlayê" not in html
     assert 'class="example"' not in html
 
 
