@@ -1,3 +1,22 @@
+// Light/dark switch: changes the colours at once and keeps the choice in a cookie.
+(function () {
+  document.querySelectorAll('.theme-btn').forEach(function (button) {
+    button.addEventListener('click', function (event) {
+      event.preventDefault();
+      var theme = button.value;
+      document.documentElement.setAttribute('data-theme', theme);
+      var meta = document.querySelector('meta[name="color-scheme"]');
+      if (meta) meta.content = theme;
+      try {
+        document.cookie = 'imla_theme=' + theme + '; path=/; max-age=31536000; samesite=lax' +
+          (location.protocol === 'https:' ? '; secure' : '');
+      } catch (e) { /* cookies blocked: the choice lasts for this page only */ }
+      var other = document.querySelector('.theme-btn:not([value="' + theme + '"])');
+      if (other) other.focus();
+    });
+  });
+})();
+
 // Picking a suggestion fills the box and shows its sources; typing clears the pick.
 (function () {
   var box = document.getElementById('instead-word');

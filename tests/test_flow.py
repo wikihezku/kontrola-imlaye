@@ -57,7 +57,7 @@ def test_round_saves_one_edit_per_page(client, fake_wiki, app):
     assert "<ref>dur</ref>" in edit["text"]
     done = client.post("/round/continue", data={"csrf": csrf(saved)}, follow_redirects=True)
     html = done.get_data(as_text=True)
-    assert "Dewr qediya, spas!" in html
+    assert "Lîste qediya, spas!" in html
     stats = app.extensions["imla.store"].stats()
     assert stats["findings"] == {"fixed": 2}
     assert stats["decisions"] == {"fixed": 2}
@@ -67,7 +67,7 @@ def test_skip_and_correct_save_nothing(client, fake_wiki, app):
     first = login_and_start(client)
     second = decide(client, first, "skip")
     done = decide(client, second, "correct")
-    assert "Dewr qediya, spas!" in done.get_data(as_text=True)
+    assert "Lîste qediya, spas!" in done.get_data(as_text=True)
     assert fake_wiki.edits == []
     assert app.extensions["imla.store"].stats()["decisions"] == {"skip": 1, "correct": 1}
 
@@ -80,7 +80,7 @@ def test_changed_page_shows_error_and_can_be_skipped(client, fake_wiki, app):
     assert "Rûpel piştî kontrolê hatiye guhartin" in error.get_data(as_text=True)
     assert fake_wiki.edits == []
     done = client.post("/round/continue", data={"csrf": csrf(error)}, follow_redirects=True)
-    assert "Dewr qediya, spas!" in done.get_data(as_text=True)
+    assert "Lîste qediya, spas!" in done.get_data(as_text=True)
     assert app.extensions["imla.store"].stats()["findings"] == {"open": 2}
 
 
@@ -111,3 +111,62 @@ def test_dry_run_sends_no_edit_and_stores_no_decisions(client, fake_wiki, app):
     stats = app.extensions["imla.store"].stats()
     assert stats["decisions"] == {}
     assert stats["findings"] == {"open": 2}
+
+
+def test_theme_switch_sets_cookie_and_marks_the_page(client):
+    page = client.get("/")
+    response = client.post("/theme", data={"csrf": csrf(page), "theme": "dark", "next": "/"})
+    assert response.status_code == 302 and "imla_theme=dark" in response.headers["Set-Cookie"]
+    assert 'data-theme="dark"' in client.get("/").get_data(as_text=True)
+
+
+def test_theme_switch_only_goes_back_to_this_site(client):
+    page = client.get("/")
+    response = client.post("/theme", data={"csrf": csrf(page), "theme": "light", "next": "//example.org/"})
+    assert response.headers["Location"] == "/"
+
+
+def test_signed_in_start_skips_the_intro_and_resumes_a_round(client, fake_wiki):
+    client.get("/login?name=Hejar")
+    html = client.get("/").get_data(as_text=True)
+    assert "Beşdariyên te" in html and "Meqaleyên Wîkîpediyayê ji bo" not in html
+    first = login_and_start(client)
+    assert "1 / 2" in first.get_data(as_text=True)
+    assert client.get("/").headers["Location"].endswith("/round")
+
+
+def test_contributions_count_saved_words_and_decisions(client, fake_wiki, app):
+    first = login_and_start(client)
+    second = decide(client, first, "change", instead="dûr")
+    saved = decide(client, second, "correct")
+    done = client.post("/round/continue", data={"csrf": csrf(saved)}, follow_redirects=True)
+    html = done.get_data(as_text=True)
+    assert "Lîste qediya, spas!" in html and "Beşdariyên te" in html
+    from sqlalchemy import text
+    store = app.extensions["imla.store"]
+    with store.engine.connect() as conn:
+        reader = conn.execute(text("select reader from activity")).scalar_one()
+    assert "Hejar" not in reader
+    assert list(store.activity_by_day(reader).values()) == [{"fixed": 1, "pages": 1, "correct": 1, "skipped": 0}]
+
+
+def test_ending_a_round_saves_words_already_changed(client, fake_wiki):
+    first = login_and_start(client)
+    decide(client, first, "change", instead="dûr")
+    page = client.get("/round")
+    saved = client.post("/round/end", data={"csrf": csrf(page)}, follow_redirects=True)
+    assert "Hat qeydkirin" in saved.get_data(as_text=True)
+    assert len(fake_wiki.edits) == 1 and "Ji dûr ve" in fake_wiki.edits[0]["text"]
+
+
+def test_dry_run_keeps_contributions_in_the_session(client, fake_wiki, app):
+    app.config["DRY_RUN"] = True
+    first = login_and_start(client)
+    second = decide(client, first, "change", instead="dûr")
+    saved = decide(client, second, "skip")
+    client.post("/round/continue", data={"csrf": csrf(saved)})
+    html = client.get("/").get_data(as_text=True)
+    assert "Di ceribandinê de ev hejmar" in html and '<span class="hero-n">1</span>' in html
+    from sqlalchemy import text
+    with app.extensions["imla.store"].engine.connect() as conn:
+        assert conn.execute(text("select count(*) from activity")).scalar() == 0

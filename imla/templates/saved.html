@@ -1,13 +1,14 @@
 {% extends "base.html" %}
-{% import "_icons.html" as icon %}
+{% import "_icons.html" as icon with context %}
 {% block content %}
 <div class="screen" style="gap:16px;padding-top:32px">
   <div class="status">
     <div class="badge ok" aria-hidden="true">{{ icon.check(26) }}</div>
-    <div role="status">
+    <div role="status" class="grow">
       <h1 class="heading">{{ t.dry_run if r.dry_run else t.saved }}</h1>
       <div class="muted" style="font-size:15px;margin-top:2px">{{ t.page }}: {{ r.title }}</div>
     </div>
+    {{ icon.theme_toggle() }}
   </div>
   <p class="soft">{{ t.saving_note }}</p>
   <ol class="steps">

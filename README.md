@@ -43,6 +43,12 @@ package, the `IMLA_*` settings and the checker program keep the short name `imla
   "Rûpel piştî kontrolê hatiye guhartin" screen is shown.
 - **Decisions** (word, suggestion offered, replacement, outcome, confidence) are logged without user
   names. A word marked "Ev kelîme rast e" is not shown again for that page.
+- **Contributions** (words fixed, pages, words marked correct or skipped) are counted per editor and day
+  under a keyed hash of the user name, like the translation limit, and shown on the home screen and at
+  the end of a list. In a dry run they are kept in the session only. A new `IMLA_SECRET_KEY` starts
+  the counts again.
+- **Light or dark colours** follow the system until the editor picks one with the switch; the choice
+  is kept in the `imla_theme` cookie.
 
 ### Why the checker runs in the scan job, not in the web app
 

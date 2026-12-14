@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block app_class %} wide{% endblock %}
-{% import "_icons.html" as icon %}
+{% import "_icons.html" as icon with context %}
 {% block content %}
 <div class="topbar">
   <form method="post" action="{{ url_for('views.end_round') }}">
@@ -11,6 +11,7 @@
     <div style="width: {{ (current * 100 / total) | round | int }}%"></div>
   </div>
   <div class="count">{{ current }} / {{ total }}</div>
+  {{ icon.theme_toggle() }}
 </div>
 <form method="post" action="{{ url_for('views.decide') }}" style="display:contents">
   <input type="hidden" name="csrf" value="{{ csrf }}">
@@ -32,7 +33,7 @@
       <div class="options" role="radiogroup" aria-label="{{ t.suggestion }}">
         {% for s in f.suggestions %}
         <input type="radio" name="pick" id="pick-{{ loop.index0 }}" value="{{ s.word }}"{% if loop.first %} checked{% endif %}>
-        <label for="pick-{{ loop.index0 }}"><span class="ring" aria-hidden="true"></span><span>{{ s.word }}</span></label>
+        <label for="pick-{{ loop.index0 }}">{{ s.word }}</label>
         {% endfor %}
       </div>
       {% endif %}
@@ -70,9 +71,8 @@
     <button type="submit" name="action" value="change" class="btn">{{ t.change }}</button>
     <div class="pair">
       <button type="submit" name="action" value="skip" class="btn secondary">{{ t.skip }}</button>
-      <button type="submit" name="action" value="correct" class="btn secondary">{{ icon.check(18, "var(--ok)") }}{{ t.is_correct }}</button>
+      <button type="submit" name="action" value="correct" class="btn secondary">{{ icon.check(18, "var(--ok)") }}<span class="long">{{ t.is_correct }}</span><span class="short">{{ t.is_correct_short }}</span></button>
     </div>
   </div>
 </form>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='imla.js') }}"></script>{% endblock %}

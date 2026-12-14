@@ -1,15 +1,13 @@
 """The mobile screens: start, one finding at a time, saving a page, the end of a round."""
 from __future__ import annotations
 
-import hashlib
-import hmac
 import logging
 import secrets
 from urllib.parse import quote
 
-from flask import Blueprint, current_app, redirect, render_template, request, session, url_for
+from flask import Blueprint, current_app, make_response, redirect, render_template, request, session, url_for
 
-from . import fixes, i18n, store
+from . import contributions, fixes, i18n, store
 from .auth import oauth
 from .mediawiki import ApiError, EditConflict, Wiki
 
@@ -17,6 +15,7 @@ bp = Blueprint("views", __name__)
 log = logging.getLogger(__name__)
 
 SIZES = (10, 20, 30)
+THEME_COOKIE = "imla_theme"
 
 
 def wiki() -> Wiki:
@@ -37,15 +36,35 @@ def save_round(state: dict) -> None:
     session.modified = True
 
 
+def _unfinished(state: dict | None) -> bool:
+    return bool(state) and (bool(state.get("save")) or state["idx"] < len(state["ids"]))
+
+
 @bp.route("/")
 def start():
     cfg = current_app.config
+    # A signed-in editor with a round under way goes straight back to it.
+    if session.get("user") and _unfinished(current_round()):
+        return redirect(url_for("views.finding"))
     s = store()
+    mine = contributions.summary(contributions.by_day()) if session.get("user") else None
     return render_template(
         "start.html", sizes=SIZES, size=session.get("size", SIZES[0]),
         open_count=s.open_count(cfg["MIN_CONFIDENCE"]),
-        last_scan=i18n.date(s.last_scan(), cfg["LANG"]),
+        last_scan=i18n.date(s.last_scan(), cfg["LANG"]), mine=mine,
     )
+
+
+@bp.route("/theme", methods=["POST"])
+def theme():
+    """Sets the light or dark colours; the script does the same without reloading."""
+    choice = request.form.get("theme")
+    back = request.form.get("next", "")
+    response = make_response(redirect(back if back.startswith("/") and not back.startswith("//") else url_for("views.start")))
+    if choice in ("light", "dark"):
+        response.set_cookie(THEME_COOKIE, choice, max_age=365 * 24 * 3600, samesite="Lax",
+                            secure=current_app.config["SESSION_COOKIE_SECURE"])
+    return response
 
 
 @bp.route("/round", methods=["POST"])
@@ -148,6 +167,7 @@ def decide():
     # A dry run keeps decisions in the round only, so trial clicks change nothing in the database.
     if not current_app.config["DRY_RUN"]:
         store().decide(item, outcome, value if outcome == "change" else None)
+    contributions.record(correct=int(outcome == "correct"), skipped=int(outcome == "skip"))
     state["idx"] += 1
     page_id = item["page_id"]
     if _page_finished(state, page_id) and _changes(state, page_id):
@@ -163,16 +183,10 @@ def _translations_allowed(state: dict, item: dict) -> bool:
     translated = state.setdefault("translated", [])
     if item["id"] in translated:
         return True
-    if not store().allow_lookup(_reader(), current_app.config["TRANSLATION_LIMIT"]):
+    if not store().allow_lookup(contributions.reader(), current_app.config["TRANSLATION_LIMIT"]):
         return False
     translated.append(item["id"])
     return True
-
-
-def _reader() -> str:
-    """A keyed hash of the signed-in name, so the limit's table holds no user names."""
-    name = session.get("user", "").encode("utf-8")
-    return hmac.new(current_app.config["SECRET_KEY"].encode("utf-8"), name, hashlib.sha256).hexdigest()
 
 
 def _chosen(item: dict, typed: str, picked: str) -> str:
@@ -223,6 +237,7 @@ def _save_page(state: dict, page_id: int) -> None:
             store().mark(ids, "fixed", "fixed")
         result["ok"] = True
         state["saved"].append(page_id)
+        contributions.record(fixed=len(items), pages=1)
     except (fixes.FixNotFound, EditConflict):
         result["error"] = "changed"
     except (ApiError, OSError) as error:
@@ -274,9 +289,19 @@ def end_round():
     if state:
         remaining = state["ids"][state["idx"]:]
         store().release(state["token"], remaining)
+        # Words already changed on the page in hand are saved, not dropped.
+        pending = None
+        if state["idx"] and not state.get("save"):
+            last = store().finding(state["ids"][state["idx"] - 1])
+            if last and last["page_id"] not in state["saved"] and _changes(state, last["page_id"]):
+                pending = last["page_id"]
         state["idx"] = len(state["ids"])
         state["save"] = None
+        if pending is not None:
+            _save_page(state, pending)
         save_round(state)
+        if state.get("save"):
+            return redirect(url_for("views.saved"))
     return redirect(url_for("views.done"))
 
 
@@ -290,7 +315,7 @@ def done():
     saved_pages = set(state["saved"])
     fixed = sum(1 for f in store().findings_by_id(saved_ids) if f["page_id"] in saved_pages)
     stats = dict(fixed=fixed, pages=len(saved_pages), correct=outcomes.count("correct"), skipped=outcomes.count("skip"))
-    return render_template("done.html", stats=stats)
+    return render_template("done.html", stats=stats, mine=contributions.summary(contributions.by_day()))
 
 
 @bp.route("/home", methods=["POST"])
