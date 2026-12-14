@@ -37,7 +37,7 @@ def save_round(state: dict) -> None:
 
 
 def _unfinished(state: dict | None) -> bool:
-    return bool(state) and (bool(state.get("save")) or state["idx"] < len(state["ids"]))
+    return bool(state) and (bool(state.get("save")) or bool(state.get("review")) or state["idx"] < len(state["ids"]))
 
 
 @bp.route("/")
@@ -127,6 +127,8 @@ def finding():
     state = current_round()
     if not state:
         return redirect(url_for("views.start"))
+    if state.get("review"):
+        return redirect(url_for("views.review"))
     if state.get("save"):
         return redirect(url_for("views.saved"))
     while state["idx"] < len(state["ids"]):
@@ -171,7 +173,8 @@ def decide():
     state["idx"] += 1
     page_id = item["page_id"]
     if _page_finished(state, page_id) and _changes(state, page_id):
-        _save_page(state, page_id)
+        # Nothing goes to the wiki until the editor has looked at the page's changes and chosen to save them.
+        state["review"] = page_id
     save_round(state)
     return redirect(url_for("views.finding"))
 
@@ -246,6 +249,43 @@ def _save_page(state: dict, page_id: int) -> None:
     state["save"] = result
 
 
+@bp.route("/round/review")
+def review():
+    state = current_round()
+    if not state or not state.get("review"):
+        return redirect(url_for("views.finding"))
+    items = _changes(state, state["review"])
+    changes = [dict(wrong=f["word"], right=state["choices"][str(f["id"])], before=f["before"], after=f["after"]) for f in items]
+    return render_template("review.html", title=items[0]["title"] if items else "", changes=changes,
+                           article=article_url(items[0]["title"]) if items else "")
+
+
+@bp.route("/round/review", methods=["POST"])
+def review_decide():
+    state = current_round()
+    if not state or not state.get("review"):
+        return redirect(url_for("views.finding"))
+    page_id = state["review"]
+    state["review"] = None
+    if request.form.get("action") == "save":
+        _save_page(state, page_id)
+        save_round(state)
+        return redirect(url_for("views.saved"))
+    _unsave(state, page_id)
+    save_round(state)
+    return redirect(url_for("views.finding"))
+
+
+def _unsave(state: dict, page_id: int) -> None:
+    """Leaves the page as it is on the wiki; its findings go back to the list."""
+    page_items = _changes(state, page_id)
+    ids = [f["id"] for f in page_items]
+    store().release(state["token"], ids)
+    store().mark(ids, "open", "not-saved")
+    for i in ids:
+        state["outcomes"][str(i)] = "not-saved"
+
+
 @bp.route("/round/saved")
 def saved():
     state = current_round()
@@ -264,11 +304,7 @@ def after_save():
     if state:
         if state.get("save") and not state["save"]["ok"]:
             # Skipping the page: its changes stay unsaved and its findings go back to the list.
-            page_items = _changes(state, state["save"]["page_id"])
-            store().release(state["token"], [f["id"] for f in page_items])
-            store().mark([f["id"] for f in page_items], "open", "not-saved")
-            for f in page_items:
-                state["outcomes"][str(f["id"])] = "not-saved"
+            _unsave(state, state["save"]["page_id"])
         state["save"] = None
         save_round(state)
     return redirect(url_for("views.finding"))
@@ -289,19 +325,19 @@ def end_round():
     if state:
         remaining = state["ids"][state["idx"]:]
         store().release(state["token"], remaining)
-        # Words already changed on the page in hand are saved, not dropped.
+        # Words already changed on the page in hand are offered for review, not dropped.
         pending = None
-        if state["idx"] and not state.get("save"):
+        if state["idx"] and not state.get("save") and not state.get("review"):
             last = store().finding(state["ids"][state["idx"] - 1])
             if last and last["page_id"] not in state["saved"] and _changes(state, last["page_id"]):
                 pending = last["page_id"]
         state["idx"] = len(state["ids"])
         state["save"] = None
         if pending is not None:
-            _save_page(state, pending)
+            state["review"] = pending
         save_round(state)
-        if state.get("save"):
-            return redirect(url_for("views.saved"))
+        if state.get("review"):
+            return redirect(url_for("views.review"))
     return redirect(url_for("views.done"))
 
 

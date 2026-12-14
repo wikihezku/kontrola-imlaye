@@ -15,7 +15,7 @@ package, the `IMLA_*` settings and the checker program keep the short name `imla
 ```
  scan job (Python)                 checker (.NET 8)                web app (Flask)
  ─────────────────                 ────────────────                ───────────────
- reads pages (API or dump)  ─────▶ imla-checker: KurdiSpell.Core   start → finding → saved → done
+ reads pages (API or dump)  ─────▶ imla-checker: KurdiSpell.Core   start → finding → review → saved
  masks wikitext markup      ◀───── findings, suggestions,          claims findings, checks them against
  stores findings in the DB          meanings, translations          the current page, saves with OAuth
 ```
@@ -37,7 +37,9 @@ package, the `IMLA_*` settings and the checker program keep the short name `imla
 - **The scan** (`flask --app imla scan`) stores findings in a database (SQLite locally, ToolsDB on
   Toolforge). Pages with the most sure findings come first.
 - **The web app** claims a round of 10, 20 or 30 findings for one editor, drops any word that has
-  already changed on the wiki, and after the last word of a page saves that page as one edit. The
+  already changed on the wiki, and after the last word of a page (or when the editor ends the list)
+  shows that page's changes. Nothing is written until the editor presses "Qeyd bike"; "Qeyd neke"
+  leaves the page alone and puts its words back in the list. "Qeyd bike" saves the page as one edit. The
   edit is made against the current revision (`baserevid`), each word is found again by its
   surroundings, and if the page changed in a way that moved a word, nothing is saved and the
   "Rûpel piştî kontrolê hatiye guhartin" screen is shown.

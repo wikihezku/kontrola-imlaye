@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% import "_icons.html" as icon with context %}
+{% block content %}
+<div class="screen">
+  <div class="status">
+    <div class="grow">
+      <h1 class="heading">{{ t.review_title }}</h1>
+      <div class="muted" style="font-size:15px;margin-top:2px">{{ t.page }}: <a class="page-link" href="{{ article }}" target="_blank" rel="noopener">{{ title }}</a></div>
+    </div>
+    {{ icon.theme_toggle() }}
+  </div>
+  <p class="soft">{{ t.review_note_trial if dry_run else t.review_note }}</p>
+  <ul class="review-list">
+    {% for c in changes %}
+    <li class="card">
+      <div class="swap"><s>{{ c.wrong }}</s><span class="muted" aria-hidden="true">{{ "←" if t.dir == "rtl" else "→" }}</span><b>{{ c.right }}</b></div>
+      <div class="ctx" dir="auto">{% if c.before | length > 45 %}…{% endif %}{{ c.before[-45:] }}<mark>{{ c.right }}</mark>{{ c.after[:45] }}{% if c.after | length > 45 %}…{% endif %}</div>
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="note small">{{ t.discard_note }}</p>
+  <div class="grow"></div>
+  <form method="post" action="{{ url_for('views.review_decide') }}" class="pair review-actions">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button type="submit" name="action" value="save" class="btn">{{ t.save_page }}</button>
+    <button type="submit" name="action" value="discard" class="btn secondary">{{ t.discard_page }}</button>
+  </form>
+</div>
+{% endblock %}

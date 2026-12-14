@@ -22,6 +22,12 @@ def decide(client, response, action, **extra):
     return client.post("/round/decide", data=data, follow_redirects=True)
 
 
+def review(client, response, action="save"):
+    html = response.get_data(as_text=True)
+    assert "Guhartinên vê rûpelê" in html
+    return client.post("/round/review", data={"csrf": csrf(response), "action": action}, follow_redirects=True)
+
+
 def test_start_screen_signed_out(client, app):
     app.config["DEV_LOGIN"] = False
     html = client.get("/").get_data(as_text=True)
@@ -47,7 +53,11 @@ def test_round_saves_one_edit_per_page(client, fake_wiki, app):
     second = decide(client, first, "change", instead="dûr", pick="dûr")
     assert "kewirên" in second.get_data(as_text=True)
     # No JavaScript: the box keeps the first suggestion and the second one is picked.
-    saved = decide(client, second, "change", instead="kevirên", pick="keviran")
+    check = decide(client, second, "change", instead="kevirên", pick="keviran")
+    html = check.get_data(as_text=True)
+    assert "Qeyd bike" in html and "Qeyd neke" in html and "keviran" in html
+    assert fake_wiki.edits == []
+    saved = review(client, check)
     html = saved.get_data(as_text=True)
     assert "Hat qeydkirin" in html and "Rastkirina îmlayê: 2 kelîme (Kontrola Îmlayê)" in html
     assert len(fake_wiki.edits) == 1
@@ -76,7 +86,7 @@ def test_changed_page_shows_error_and_can_be_skipped(client, fake_wiki, app):
     first = login_and_start(client)
     fake_wiki.page_obj.text = PAGE_TEXT.replace("Ji dur ve", "Ji dûr ve")
     second = decide(client, first, "change", instead="dûr")
-    error = decide(client, second, "change", instead="kevirên")
+    error = review(client, decide(client, second, "change", instead="kevirên"))
     assert "Rûpel piştî kontrolê hatiye guhartin" in error.get_data(as_text=True)
     assert fake_wiki.edits == []
     done = client.post("/round/continue", data={"csrf": csrf(error)}, follow_redirects=True)
@@ -105,7 +115,7 @@ def test_dry_run_sends_no_edit_and_stores_no_decisions(client, fake_wiki, app):
     app.config["DRY_RUN"] = True
     first = login_and_start(client)
     second = decide(client, first, "change", instead="dûr", pick="dûr")
-    saved = decide(client, second, "correct")
+    saved = review(client, decide(client, second, "correct"))
     assert "Ceribandin: guhartin ne hat qeydkirin" in saved.get_data(as_text=True)
     assert fake_wiki.edits == []
     stats = app.extensions["imla.store"].stats()
@@ -138,7 +148,7 @@ def test_signed_in_start_skips_the_intro_and_resumes_a_round(client, fake_wiki):
 def test_contributions_count_saved_words_and_decisions(client, fake_wiki, app):
     first = login_and_start(client)
     second = decide(client, first, "change", instead="dûr")
-    saved = decide(client, second, "correct")
+    saved = review(client, decide(client, second, "correct"))
     done = client.post("/round/continue", data={"csrf": csrf(saved)}, follow_redirects=True)
     html = done.get_data(as_text=True)
     assert "Lîste qediya, spas!" in html and "Beşdariyên te" in html
@@ -150,20 +160,33 @@ def test_contributions_count_saved_words_and_decisions(client, fake_wiki, app):
     assert list(store.activity_by_day(reader).values()) == [{"fixed": 1, "pages": 1, "correct": 1, "skipped": 0}]
 
 
-def test_ending_a_round_saves_words_already_changed(client, fake_wiki):
+def test_ending_a_round_offers_words_already_changed(client, fake_wiki):
     first = login_and_start(client)
     decide(client, first, "change", instead="dûr")
     page = client.get("/round")
-    saved = client.post("/round/end", data={"csrf": csrf(page)}, follow_redirects=True)
+    check = client.post("/round/end", data={"csrf": csrf(page)}, follow_redirects=True)
+    assert fake_wiki.edits == []
+    saved = review(client, check)
     assert "Hat qeydkirin" in saved.get_data(as_text=True)
     assert len(fake_wiki.edits) == 1 and "Ji dûr ve" in fake_wiki.edits[0]["text"]
+
+
+def test_not_saving_leaves_the_page_and_reopens_its_words(client, fake_wiki, app):
+    first = login_and_start(client)
+    second = decide(client, first, "change", instead="dûr")
+    done = review(client, decide(client, second, "change", instead="kevirên"), "discard")
+    assert "Lîste qediya, spas!" in done.get_data(as_text=True)
+    assert fake_wiki.edits == []
+    stats = app.extensions["imla.store"].stats()
+    assert stats["findings"] == {"open": 2} and stats["decisions"] == {"not-saved": 2}
+    assert client.get("/").status_code == 200
 
 
 def test_dry_run_keeps_contributions_in_the_session(client, fake_wiki, app):
     app.config["DRY_RUN"] = True
     first = login_and_start(client)
     second = decide(client, first, "change", instead="dûr")
-    saved = decide(client, second, "skip")
+    saved = review(client, decide(client, second, "skip"))
     client.post("/round/continue", data={"csrf": csrf(saved)})
     html = client.get("/").get_data(as_text=True)
     assert "Di ceribandinê de ev hejmar" in html and '<span class="hero-n">1</span>' in html

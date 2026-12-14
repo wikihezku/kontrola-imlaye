@@ -141,3 +141,13 @@ body{padding:32px 16px}
 .wide .actions{position:static;padding:20px 32px 28px;grid-template-columns:2fr 1fr 1fr}
 .wide .actions .btn{min-height:48px;font-size:16px}
 }
+/* Review of a page's changes before anything is saved. */
+.page-link{color:var(--accent);font-weight:600;text-decoration:none}
+.review-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.review-list li{padding:10px 14px;display:flex;flex-direction:column;gap:4px}
+.swap{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:17px}
+.swap s{color:var(--err)}
+.swap b{color:var(--ok)}
+.ctx{font-family:Georgia,'Noto Serif',serif;font-size:15px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}
+.ctx mark{background:var(--ok-soft);color:var(--ok);font-weight:700;border-radius:4px;padding:0 2px}
+.review-actions{position:sticky;bottom:0;background:var(--bg);padding:8px 0 calc(4px + env(safe-area-inset-bottom))}
