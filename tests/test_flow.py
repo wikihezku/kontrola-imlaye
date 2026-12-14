@@ -223,3 +223,24 @@ def test_start_screen_offers_an_endless_list(client):
     client.get("/login")
     html = client.get("/").get_data(as_text=True)
     assert 'value="0"' in html and "Bêsînor" in html and 'value="30"' not in html
+
+
+def test_start_screen_shows_the_example_steps_and_tiles(client):
+    html = client.get("/").get_data(as_text=True)
+    assert 'class="logo"' in html and ">Î<" not in html
+    assert "Mîsal" in html and "kitab" in html and "kitêb" in html
+    assert html.count('class="ico"') == 3
+    assert "kelîme li benda rastkirinê" in html and "<dd>2</dd>" in html and "kontrola dawî" in html
+
+
+def test_signed_in_home_shows_the_tiles_without_the_intro(client):
+    client.get("/login")
+    html = client.get("/").get_data(as_text=True)
+    assert "kelîme li benda rastkirinê" in html and "Mîsal" not in html
+
+
+def test_favicon_is_served_from_the_tool(client):
+    html = client.get("/").get_data(as_text=True)
+    assert 'rel="icon" href="/static/favicon.svg"' in html
+    response = client.get("/static/favicon.svg")
+    assert response.status_code == 200 and response.mimetype == "image/svg+xml"

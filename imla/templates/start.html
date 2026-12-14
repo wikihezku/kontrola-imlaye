@@ -1,10 +1,21 @@
 {% extends "base.html" %}
 {% import "_icons.html" as icon with context %}
 {% import "_contrib.html" as contrib with context %}
+{# A wrong word that turns into the right one, to show what the tool does. #}
+{% macro demo() %}<figure class="demo card">
+  <figcaption class="section-title">{{ t.demo_label }}</figcaption>
+  <p class="sr-only">{{ t.demo_sr.format(wrong=t.demo_wrong, right=t.demo_right) }}</p>
+  <p class="demo-line" aria-hidden="true">{{ t.demo_before }} <span class="swap"><span class="wrong">{{ t.demo_wrong }}</span><span class="arrow">→</span><span class="right">{{ t.demo_right }}{{ icon.check(16) }}</span></span> {{ t.demo_after }}</p>
+</figure>{% endmacro %}
+{# Open words and the last scan as two small tiles. #}
+{% macro tiles() %}{% if open_count or last_scan %}<dl class="tiles">
+  {% if open_count %}<div class="tile card">{{ icon.words() }}<div><dt>{{ t.tile_open }}</dt><dd>{{ number(open_count) }}</dd></div></div>{% endif %}
+  {% if last_scan %}<div class="tile card">{{ icon.calendar() }}<div><dt>{{ t.tile_scan }}</dt><dd>{{ last_scan }}</dd></div></div>{% endif %}
+</dl>{% endif %}{% endmacro %}
 {% block content %}
 <div class="screen{% if user %} home{% endif %}">
   <div class="brand">
-    <div class="logo" aria-hidden="true">Î</div>
+    {{ icon.logo() }}
     <div class="grow">
       <div class="title">{{ t.app_name }}</div>
       <div class="subtitle">{{ t.app_subtitle }}</div>
@@ -14,11 +25,13 @@
   {% for message in get_flashed_messages() %}<p class="flash" role="alert">{{ message }}</p>{% endfor %}
   {% if not user %}
   <p class="tagline">{{ t.tagline }}</p>
+  {{ demo() }}
   <ol class="how">
-    {% for text in [t.how_1, t.how_2, t.how_3] %}
-    <li><span class="n" aria-hidden="true">{{ loop.index }}</span><span>{{ text }}</span></li>
+    {% for text, ico in [(t.how_1, icon.search()), (t.how_2, icon.pen()), (t.how_3, icon.check(18))] %}
+    <li><span class="ico">{{ ico }}</span><span>{{ text }}</span></li>
     {% endfor %}
   </ol>
+  {{ tiles() }}
   <div class="grow"></div>
   <div class="stack">
     <a class="btn" href="{{ url_for('auth.login') }}">{{ t.sign_in_trial if dev_login else t.sign_in }}</a>
@@ -34,7 +47,7 @@
   <div class="grow"></div>
   <div class="stack">
     {% if open_count %}
-    <div class="note">{{ t.open_stat.format(n=number(open_count)) }}{% if last_scan %} {{ t.last_scan.format(date=last_scan) }}{% endif %}</div>
+    {{ tiles() }}
     <form method="post" action="{{ url_for('views.new_round') }}" class="start-form">
       <input type="hidden" name="csrf" value="{{ csrf }}">
       <div class="sizes-row" role="radiogroup" aria-labelledby="size-label">

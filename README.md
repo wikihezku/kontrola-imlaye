@@ -51,6 +51,8 @@ package, the `IMLA_*` settings and the checker program keep the short name `imla
   the counts again.
 - **Light or dark colours** follow the system until the editor picks one with the switch; the choice
   is kept in the `imla_theme` cookie.
+- **Pictures** (the logo, favicon, step icons and the "kitab → kitêb" example) are inline SVG and CSS;
+  the page loads nothing from other sites. The example stays still when the system asks for reduced motion.
 
 ### Why the checker runs in the scan job, not in the web app
 
