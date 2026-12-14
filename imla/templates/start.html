@@ -42,7 +42,7 @@
         <div class="sizes">
           {% for n in sizes %}
           <input type="radio" name="size" id="size-{{ n }}" value="{{ n }}"{% if n == size %} checked{% endif %}>
-          <label for="size-{{ n }}">{{ n }}</label>
+          <label for="size-{{ n }}">{{ n or t.unlimited }}</label>
           {% endfor %}
         </div>
       </div>

@@ -36,7 +36,7 @@ package, the `IMLA_*` settings and the checker program keep the short name `imla
   plain text replacement.
 - **The scan** (`flask --app imla scan`) stores findings in a database (SQLite locally, ToolsDB on
   Toolforge). Pages with the most sure findings come first.
-- **The web app** claims a round of 10, 20 or 30 findings for one editor, drops any word that has
+- **The web app** claims a list of 10 or 20 findings for one editor, or an endless list ("Bêsînor") that claims 30 at a time, drops any word that has
   already changed on the wiki, and after the last word of a page (or when the editor ends the list)
   shows that page's changes. Nothing is written until the editor presses "Qeyd bike"; "Qeyd neke"
   leaves the page alone and puts its words back in the list. "Qeyd bike" saves the page as one edit. The

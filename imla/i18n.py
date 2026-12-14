@@ -21,6 +21,7 @@ STRINGS = {
         "nothing_open": "Niha kelîmeyek ji bo rastkirinê nîne. Piştî kontrola din dîsa were.",
         "round_size": "Di lîsteyekê de çend kelîme?",
         "start": "Dest pê bike",
+        "unlimited": "Bêsînor",
         "end_round": "Lîsteyê biqedîne",
         "progress": "Rewşa lîsteyê",
         "article": "Meqale",

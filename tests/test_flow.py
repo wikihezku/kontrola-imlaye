@@ -193,3 +193,33 @@ def test_dry_run_keeps_contributions_in_the_session(client, fake_wiki, app):
     from sqlalchemy import text
     with app.extensions["imla.store"].engine.connect() as conn:
         assert conn.execute(text("select count(*) from activity")).scalar() == 0
+
+
+def test_endless_list_loads_the_next_batch(client, fake_wiki, app, monkeypatch):
+    from imla import views
+    monkeypatch.setattr(views, "BATCH", 1)
+    first = login_and_start(client, size=0)
+    html = first.get_data(as_text=True)
+    assert "1 / ∞" in html and "Lîsteyê biqedîne" in html
+    second = decide(client, first, "skip")
+    # The first batch is done; the next word comes without an end screen.
+    html = second.get_data(as_text=True)
+    assert "2 / ∞" in html and "kewirên" in html
+    done = decide(client, second, "correct")
+    html = done.get_data(as_text=True)
+    assert "Lîste qediya, spas!" in html and "1 rast hatin nîşankirin" in html and "1 hatin derbaskirin" in html
+
+
+def test_endless_list_does_not_bring_back_a_skipped_word(client, fake_wiki, app, monkeypatch):
+    from imla import views
+    monkeypatch.setattr(views, "BATCH", 1)
+    first = login_and_start(client, size=0)
+    second = decide(client, first, "skip")
+    third = decide(client, second, "skip")
+    assert "Lîste qediya, spas!" in third.get_data(as_text=True)
+
+
+def test_start_screen_offers_an_endless_list(client):
+    client.get("/login")
+    html = client.get("/").get_data(as_text=True)
+    assert 'value="0"' in html and "Bêsînor" in html and 'value="30"' not in html

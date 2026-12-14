@@ -5,12 +5,18 @@
 <div class="topbar">
   <form method="post" action="{{ url_for('views.end_round') }}">
     <input type="hidden" name="csrf" value="{{ csrf }}">
-    <button type="submit" class="icon-btn" aria-label="{{ t.end_round }}">{{ icon.close() }}</button>
+    {% if endless %}<button type="submit" class="end-btn">{{ icon.close() }}<span>{{ t.end_round }}</span></button>
+    {% else %}<button type="submit" class="icon-btn" aria-label="{{ t.end_round }}">{{ icon.close() }}</button>{% endif %}
   </form>
+  {% if endless %}
+  <div class="grow"></div>
+  <div class="count" role="status" aria-label="{{ t.progress }}">{{ count }} / ∞</div>
+  {% else %}
   <div class="bar" role="progressbar" aria-label="{{ t.progress }}" aria-valuemin="0" aria-valuemax="{{ total }}" aria-valuenow="{{ current }}">
     <div style="width: {{ (current * 100 / total) | round | int }}%"></div>
   </div>
   <div class="count">{{ current }} / {{ total }}</div>
+  {% endif %}
   {{ icon.theme_toggle() }}
 </div>
 <form method="post" action="{{ url_for('views.decide') }}" style="display:contents">

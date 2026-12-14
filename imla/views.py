@@ -14,7 +14,10 @@ from .mediawiki import ApiError, EditConflict, Wiki
 bp = Blueprint("views", __name__)
 log = logging.getLogger(__name__)
 
-SIZES = (10, 20, 30)
+# 0 is the list without an end: findings come in batches of BATCH until the editor stops.
+SIZES = (10, 20, 0)
+BATCH = 30
+SEEN_LIMIT = 200
 THEME_COOKIE = "imla_theme"
 
 
@@ -78,18 +81,20 @@ def new_round():
     size = size if size in SIZES else SIZES[0]
     session["size"] = size
     token = secrets.token_hex(16)
-    ids = _claim_current(token, size)
-    save_round(dict(token=token, ids=ids, idx=0, outcomes={}, choices={}, saved=[], save=None, translated=[]))
+    ids = _claim_current(token, size or BATCH)
+    save_round(dict(token=token, ids=ids, idx=0, outcomes={}, choices={}, saved=[], save=None, translated=[],
+                    endless=size == 0, tally=dict(fixed=0, pages=0, correct=0, skipped=0, words=0), seen=[]))
     return redirect(url_for("views.finding"))
 
 
-def _claim_current(token: str, size: int) -> list[int]:
+def _claim_current(token: str, size: int, seen: list[int] | None = None) -> list[int]:
     """Claims findings and keeps those whose word is still in the page's current text; the others become stale."""
     s = store()
     kept: list[int] = []
     tried: list[int] = []
+    seen = list(seen or [])
     for _ in range(3):
-        ids = s.claim(token, size - len(kept), current_app.config["MIN_CONFIDENCE"], exclude=tried)
+        ids = s.claim(token, size - len(kept), current_app.config["MIN_CONFIDENCE"], exclude=tried + seen)
         if not ids:
             break
         tried += ids
@@ -131,7 +136,7 @@ def finding():
         return redirect(url_for("views.review"))
     if state.get("save"):
         return redirect(url_for("views.saved"))
-    while state["idx"] < len(state["ids"]):
+    while state["idx"] < len(state["ids"]) or (state.get("endless") and _next_batch(state)):
         item = store().finding(state["ids"][state["idx"]])
         # Another round may have taken it after this one's claim ran out.
         if item and item["status"] == "open" and item["claimed_by"] == state["token"]:
@@ -140,11 +145,37 @@ def finding():
                 for suggestion in item["suggestions"]:
                     suggestion.pop("translations", None)
             save_round(state)
+            done_before = state.get("tally", {}).get("words", 0)
             return render_template("finding.html", f=item, total=len(state["ids"]), current=state["idx"] + 1,
+                                   endless=state.get("endless"), count=done_before + state["idx"] + 1,
                                    article=article_url(item["title"]), limited=limited)
         state["idx"] += 1
     save_round(state)
     return redirect(url_for("views.done"))
+
+
+def _batch_stats(state: dict) -> dict:
+    outcomes = list(state["outcomes"].values())
+    saved_ids = [i for i in state["ids"] if state["outcomes"].get(str(i)) == "change"]
+    saved_pages = set(state["saved"])
+    fixed = sum(1 for f in store().findings_by_id(saved_ids) if f["page_id"] in saved_pages)
+    return dict(fixed=fixed, pages=len(saved_pages), correct=outcomes.count("correct"), skipped=outcomes.count("skip"),
+                words=state["idx"])
+
+
+def _next_batch(state: dict) -> bool:
+    """Endless list: adds this batch to the tally and claims the next one; False when nothing is left."""
+    if state["idx"] < len(state["ids"]) or state.get("review") or state.get("save"):
+        return False
+    tally = state.setdefault("tally", dict(fixed=0, pages=0, correct=0, skipped=0, words=0))
+    for key, value in _batch_stats(state).items():
+        tally[key] += value
+    # Words already shown are left out, so skipped or unsaved ones don't come straight back.
+    state["seen"] = (state.get("seen", []) + state["ids"])[-SEEN_LIMIT:]
+    store().release(state["token"])
+    ids = _claim_current(state["token"], BATCH, state["seen"])
+    state.update(ids=ids, idx=0, outcomes={}, choices={}, saved=[], translated=[])
+    return bool(ids)
 
 
 @bp.route("/round/decide", methods=["POST"])
@@ -346,11 +377,9 @@ def done():
     state = current_round()
     if not state:
         return redirect(url_for("views.start"))
-    outcomes = list(state["outcomes"].values())
-    saved_ids = [i for i in state["ids"] if state["outcomes"].get(str(i)) == "change"]
-    saved_pages = set(state["saved"])
-    fixed = sum(1 for f in store().findings_by_id(saved_ids) if f["page_id"] in saved_pages)
-    stats = dict(fixed=fixed, pages=len(saved_pages), correct=outcomes.count("correct"), skipped=outcomes.count("skip"))
+    stats = _batch_stats(state)
+    for key, value in state.get("tally", {}).items():
+        stats[key] += value
     return render_template("done.html", stats=stats, mine=contributions.summary(contributions.by_day()))
 
 

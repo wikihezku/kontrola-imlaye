@@ -69,6 +69,8 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-
 .round-result{padding:14px 16px;display:flex;flex-direction:column;gap:8px}
 /* Finding screen */
 .topbar{display:flex;align-items:center;gap:10px;padding:6px 8px 6px 6px}
+.end-btn{min-height:40px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-family:inherit;font-weight:600;font-size:14px;display:flex;align-items:center;gap:4px;padding:0 10px 0 6px;cursor:pointer}
+.end-btn:hover{background:var(--accent-soft);color:var(--accent)}
 .bar{flex:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
 .bar>div{height:100%;border-radius:3px;background:var(--accent)}
 .count{font-size:14px;font-weight:600;min-width:44px;text-align:end;font-variant-numeric:tabular-nums}
