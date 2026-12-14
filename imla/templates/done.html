@@ -9,7 +9,7 @@
     {{ icon.theme_toggle() }}
   </div>
   <div class="card round-result">
-    <div class="hero"><span class="hero-n ok">{{ stats.fixed }}</span><span class="hero-l">{{ t.round_fixed }}{% if stats.pages %} {{ t.round_pages.format(n=stats.pages) }}{% endif %}</span></div>
+    <div class="total"><span class="total-n ok">{{ stats.fixed }}</span><span class="total-l">{{ t.round_fixed }}{% if stats.pages %} {{ t.round_page if stats.pages == 1 else t.round_pages.format(n=stats.pages) }}{% endif %}</span></div>
     <p class="note">{{ t.round_correct.format(n=stats.correct) }} · {{ t.round_skipped.format(n=stats.skipped) }}</p>
   </div>
   {{ contrib.card(mine) }}

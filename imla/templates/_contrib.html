@@ -4,7 +4,7 @@
   <h2 id="contrib-title" class="section-title">{{ t.contributions }}</h2>
   {% if mine.any %}
   <div class="contrib-top">
-    <div class="hero"><span class="hero-n">{{ number(mine.total.fixed) }}</span><span class="hero-l">{{ t.words_fixed }}</span></div>
+    <div class="total"><span class="total-n">{{ number(mine.total.fixed) }}</span><span class="total-l">{{ t.words_fixed }}</span></div>
     <div class="spark" role="img" aria-label="{{ t.last_7_days }}: {{ mine.last7 | map(attribute='fixed') | join(', ') }}">
       {% for d in mine.last7 %}<div class="day{% if loop.last %} today{% endif %}"><div class="col"><div style="height:{{ d.height }}%"></div></div><span>{{ d.day.day }}</span></div>{% endfor %}
     </div>

@@ -189,7 +189,7 @@ def test_dry_run_keeps_contributions_in_the_session(client, fake_wiki, app):
     saved = review(client, decide(client, second, "skip"))
     client.post("/round/continue", data={"csrf": csrf(saved)})
     html = client.get("/").get_data(as_text=True)
-    assert "Di ceribandinê de ev hejmar" in html and '<span class="hero-n">1</span>' in html
+    assert "Di ceribandinê de ev hejmar" in html and '<span class="total-n">1</span>' in html
     from sqlalchemy import text
     with app.extensions["imla.store"].engine.connect() as conn:
         assert conn.execute(text("select count(*) from activity")).scalar() == 0
@@ -247,3 +247,12 @@ def test_favicon_is_served_from_the_tool(client):
     assert 'rel="icon" href="/static/favicon.svg"' in html
     response = client.get("/static/favicon.svg")
     assert response.status_code == 200 and response.mimetype == "image/svg+xml"
+
+
+def test_done_screen_says_one_page_in_the_singular(client, fake_wiki, app):
+    first = login_and_start(client)
+    second = decide(client, first, "change", instead="dûr")
+    saved = review(client, decide(client, second, "change", instead="kevirên"))
+    done = client.post("/round/continue", data={"csrf": csrf(saved)}, follow_redirects=True)
+    html = done.get_data(as_text=True)
+    assert "Lîste qediya, spas!" in html and "li 1 rûpelê" in html and "li 1 rûpelan" not in html

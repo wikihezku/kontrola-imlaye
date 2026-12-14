@@ -102,6 +102,7 @@ STRINGS = {
         "round_correct": "{n} rast hatin nîşankirin",
         "round_skipped": "{n} hatin derbaskirin",
         "round_pages": "li {n} rûpelan",
+        "round_page": "li 1 rûpelê",
         "total_so_far": "Bi tevahî: {words} kelîme li {pages} rûpelan",
         "months": "Kanûna Paşîn|Sibat|Adar|Nîsan|Gulan|Hezîran|Tîrmeh|Tebax|Îlon|Çiriya Pêşîn|Çiriya Paşîn|Kanûna Pêşîn",
     },
