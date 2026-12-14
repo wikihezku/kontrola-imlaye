@@ -1,46 +1,64 @@
 {% extends "base.html" %}
+{% import "_icons.html" as icon with context %}
+{% import "_contrib.html" as contrib with context %}
+{# Open words and the pages they are on as two pills in the header. #}
+{% macro pills() %}{% if open_count %}<dl class="pills">
+  <div class="pill">{{ icon.words() }}<dt class="sr-only">{{ t.pill_open_label }}</dt><dd><strong>{{ number(open_count) }}</strong> {{ t.pill_open }}</dd></div>
+  <div class="pill">{{ icon.page() }}<dt class="sr-only">{{ t.pill_pages_label }}</dt><dd>{{ t.pill_pages_in }} <strong>{{ number(page_count) }}</strong> {{ t.pill_page if page_count == 1 else t.pill_pages }}</dd></div>
+</dl>{% endif %}{% endmacro %}
 {% block content %}
-<div class="screen">
-  <div class="brand">
-    <div class="logo" aria-hidden="true">Î</div>
-    <div>
-      <div class="title">{{ t.app_name }}</div>
-      <div class="subtitle">{{ t.app_subtitle }}</div>
+<div class="screen start{% if user %} home{% endif %}">
+  <header class="hero">
+    <div class="brand">
+      {{ icon.logo(40) }}
+      <div class="title grow">{{ t.app_name }}</div>
+      {{ icon.theme_toggle() }}
     </div>
-  </div>
+    {% if not user %}<h1 class="headline"><span>{{ t.headline_1 }}</span> <span>{{ t.headline_2 }}</span></h1>{% endif %}
+    {{ pills() }}
+  </header>
+  {% if not user %}
+  <figure class="example">
+    <figcaption class="sr-only">{{ t.demo_sr.format(wrong=t.demo_wrong, right=t.demo_right) }}</figcaption>
+    <div aria-hidden="true">
+      <div class="example-page">{{ icon.page(14) }}{{ t.demo_page }}</div>
+      <p class="example-line">{{ t.demo_before }} <span class="wrong">{{ t.demo_wrong }}</span> {{ t.demo_after }}</p>
+      <div class="example-chips"><span class="chip-pick">{{ icon.check(16) }}{{ t.demo_right }}</span><span class="chip-other">{{ t.demo_other }}</span><span class="chip-text">{{ t.is_correct_short }}</span></div>
+    </div>
+  </figure>
   {% for message in get_flashed_messages() %}<p class="flash" role="alert">{{ message }}</p>{% endfor %}
-  <p class="tagline">{{ t.tagline }}</p>
-  <ol class="how">
-    {% for text in [t.how_1, t.how_2, t.how_3] %}
-    <li><span class="n" aria-hidden="true">{{ loop.index }}</span><span>{{ text }}</span></li>
-    {% endfor %}
+  <ol class="steps">
+    <li><span class="ico">{{ icon.search() }}</span><span class="name">{{ t.step_find }}</span></li>
+    <li><span class="ico">{{ icon.pen() }}</span><span class="name">{{ t.step_fix }}</span></li>
+    <li><span class="ico done">{{ icon.check(20) }}</span><span class="name">{{ t.step_save }}</span></li>
   </ol>
   <div class="grow"></div>
-  {% if not user %}
   <div class="stack">
     <a class="btn" href="{{ url_for('auth.login') }}">{{ t.sign_in_trial if dev_login else t.sign_in }}</a>
     <p class="note center">{{ t.sign_in_trial_note if dry_run else t.sign_in_note }}</p>
   </div>
   {% else %}
+  {% for message in get_flashed_messages() %}<p class="flash" role="alert">{{ message }}</p>{% endfor %}
+  <form method="post" action="{{ url_for('auth.logout') }}" class="account">
+    <div class="who"><span class="small">{{ t.account }}:</span> <span class="name">{{ user }}</span></div>
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button type="submit" class="link-btn">{{ t.sign_out }}</button>
+  </form>
+  {{ contrib.card(mine) }}
+  <div class="grow"></div>
   <div class="stack">
-    <form method="post" action="{{ url_for('auth.logout') }}" class="card account">
-      <div class="who"><div class="small">{{ t.account }}</div><div class="name">{{ user }}</div></div>
-      <input type="hidden" name="csrf" value="{{ csrf }}">
-      <button type="submit" class="link-btn">{{ t.sign_out }}</button>
-    </form>
     {% if open_count %}
-    <div class="note">{{ t.open_stat.format(n=number(open_count)) }}{% if last_scan %} {{ t.last_scan.format(date=last_scan) }}{% endif %}</div>
-    <form method="post" action="{{ url_for('views.new_round') }}" class="stack">
+    <form method="post" action="{{ url_for('views.new_round') }}" class="start-form">
       <input type="hidden" name="csrf" value="{{ csrf }}">
-      <fieldset style="border:0;margin:0;padding:0" class="stack">
-        <legend class="label" style="padding:0;margin-bottom:8px">{{ t.round_size }}</legend>
+      <div class="sizes-row" role="radiogroup" aria-labelledby="size-label">
+        <span id="size-label" class="label">{{ t.round_size }}</span>
         <div class="sizes">
           {% for n in sizes %}
           <input type="radio" name="size" id="size-{{ n }}" value="{{ n }}"{% if n == size %} checked{% endif %}>
-          <label for="size-{{ n }}">{{ n }}</label>
+          <label for="size-{{ n }}">{{ n or t.unlimited }}</label>
           {% endfor %}
         </div>
-      </fieldset>
+      </div>
       <button type="submit" class="btn">{{ t.start }}</button>
     </form>
     {% else %}

@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% import "_icons.html" as icon %}
+{% import "_icons.html" as icon with context %}
 {% block content %}
 <div class="screen" style="padding-top:44px;gap:18px">
-  <div class="badge warn big" aria-hidden="true">{{ icon.warn() }}</div>
+  <div class="status"><div class="badge warn big" aria-hidden="true">{{ icon.warn() }}</div><div class="grow"></div>{{ icon.theme_toggle() }}</div>
   {% if r.error == "changed" %}
   <h1 role="alert" style="font-size:25px;line-height:1.25">{{ t.err_title }}</h1>
   <p class="note" style="font-size:16px;line-height:1.5">{{ t.err_body }}</p>

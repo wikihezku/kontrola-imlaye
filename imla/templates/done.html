@@ -1,16 +1,19 @@
 {% extends "base.html" %}
-{% import "_icons.html" as icon %}
+{% import "_icons.html" as icon with context %}
+{% import "_contrib.html" as contrib with context %}
 {% block content %}
-<div class="screen" style="padding-top:44px">
-  <div class="badge ok big" aria-hidden="true">{{ icon.check(32) }}</div>
-  <h1>{{ t.done_title }}</h1>
-  <div class="stats">
-    <div class="card stat"><div class="n" style="color:var(--ok)">{{ stats.fixed }}</div><div class="l">{{ t.stat_fixed }}</div></div>
-    <div class="card stat"><div class="n" style="color:var(--accent)">{{ stats.pages }}</div><div class="l">{{ t.stat_pages }}</div></div>
-    <div class="card stat"><div class="n">{{ stats.correct }}</div><div class="l">{{ t.stat_correct }}</div></div>
-    <div class="card stat"><div class="n">{{ stats.skipped }}</div><div class="l">{{ t.stat_skipped }}</div></div>
+<div class="screen">
+  <div class="status">
+    <div class="badge ok" aria-hidden="true">{{ icon.check(26) }}</div>
+    <h1 class="heading grow">{{ t.done_title }}</h1>
+    {{ icon.theme_toggle() }}
   </div>
-  <p class="note">{{ t.log_note }}</p>
+  <div class="card round-result">
+    <div class="hero"><span class="hero-n ok">{{ stats.fixed }}</span><span class="hero-l">{{ t.round_fixed }}{% if stats.pages %} {{ t.round_pages.format(n=stats.pages) }}{% endif %}</span></div>
+    <p class="note">{{ t.round_correct.format(n=stats.correct) }} · {{ t.round_skipped.format(n=stats.skipped) }}</p>
+  </div>
+  {{ contrib.card(mine) }}
+  <p class="note small">{{ t.log_note }}</p>
   <div class="grow"></div>
   <div class="stack">
     <form method="post" action="{{ url_for('views.new_round') }}">
@@ -18,11 +21,13 @@
       <input type="hidden" name="size" value="{{ session.get('size', 10) }}">
       <button type="submit" class="btn">{{ t.new_round }}</button>
     </form>
-    <a class="btn secondary" href="{{ wiki_url }}/wiki/Special:MyContributions" target="_blank" rel="noopener">{{ t.see_edits }}</a>
-    <form method="post" action="{{ url_for('views.home') }}">
-      <input type="hidden" name="csrf" value="{{ csrf }}">
-      <button type="submit" class="btn plain">{{ t.home }}</button>
-    </form>
+    <div class="pair">
+      <a class="btn secondary" href="{{ wiki_url }}/wiki/Special:MyContributions" target="_blank" rel="noopener">{{ t.see_edits }}</a>
+      <form method="post" action="{{ url_for('views.home') }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button type="submit" class="btn secondary">{{ t.home }}</button>
+      </form>
+    </div>
   </div>
 </div>
 {% endblock %}

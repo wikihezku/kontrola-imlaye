@@ -1,22 +1,24 @@
 """The mobile screens: start, one finding at a time, saving a page, the end of a round."""
 from __future__ import annotations
 
-import hashlib
-import hmac
 import logging
 import secrets
 from urllib.parse import quote
 
-from flask import Blueprint, current_app, redirect, render_template, request, session, url_for
+from flask import Blueprint, current_app, make_response, redirect, render_template, request, session, url_for
 
-from . import fixes, i18n, store
+from . import contributions, fixes, i18n, store
 from .auth import oauth
 from .mediawiki import ApiError, EditConflict, Wiki
 
 bp = Blueprint("views", __name__)
 log = logging.getLogger(__name__)
 
-SIZES = (10, 20, 30)
+# 0 is the list without an end: findings come in batches of BATCH until the editor stops.
+SIZES = (10, 20, 0)
+BATCH = 30
+SEEN_LIMIT = 200
+THEME_COOKIE = "imla_theme"
 
 
 def wiki() -> Wiki:
@@ -37,15 +39,35 @@ def save_round(state: dict) -> None:
     session.modified = True
 
 
+def _unfinished(state: dict | None) -> bool:
+    return bool(state) and (bool(state.get("save")) or bool(state.get("review")) or state["idx"] < len(state["ids"]))
+
+
 @bp.route("/")
 def start():
     cfg = current_app.config
+    # A signed-in editor with a round under way goes straight back to it.
+    if session.get("user") and _unfinished(current_round()):
+        return redirect(url_for("views.finding"))
     s = store()
+    mine = contributions.summary(contributions.by_day()) if session.get("user") else None
     return render_template(
         "start.html", sizes=SIZES, size=session.get("size", SIZES[0]),
         open_count=s.open_count(cfg["MIN_CONFIDENCE"]),
-        last_scan=i18n.date(s.last_scan(), cfg["LANG"]),
+        page_count=s.open_page_count(cfg["MIN_CONFIDENCE"]), mine=mine,
     )
+
+
+@bp.route("/theme", methods=["POST"])
+def theme():
+    """Sets the light or dark colours; the script does the same without reloading."""
+    choice = request.form.get("theme")
+    back = request.form.get("next", "")
+    response = make_response(redirect(back if back.startswith("/") and not back.startswith("//") else url_for("views.start")))
+    if choice in ("light", "dark"):
+        response.set_cookie(THEME_COOKIE, choice, max_age=365 * 24 * 3600, samesite="Lax",
+                            secure=current_app.config["SESSION_COOKIE_SECURE"])
+    return response
 
 
 @bp.route("/round", methods=["POST"])
@@ -59,18 +81,20 @@ def new_round():
     size = size if size in SIZES else SIZES[0]
     session["size"] = size
     token = secrets.token_hex(16)
-    ids = _claim_current(token, size)
-    save_round(dict(token=token, ids=ids, idx=0, outcomes={}, choices={}, saved=[], save=None, translated=[]))
+    ids = _claim_current(token, size or BATCH)
+    save_round(dict(token=token, ids=ids, idx=0, outcomes={}, choices={}, saved=[], save=None, translated=[],
+                    endless=size == 0, tally=dict(fixed=0, pages=0, correct=0, skipped=0, words=0), seen=[]))
     return redirect(url_for("views.finding"))
 
 
-def _claim_current(token: str, size: int) -> list[int]:
+def _claim_current(token: str, size: int, seen: list[int] | None = None) -> list[int]:
     """Claims findings and keeps those whose word is still in the page's current text; the others become stale."""
     s = store()
     kept: list[int] = []
     tried: list[int] = []
+    seen = list(seen or [])
     for _ in range(3):
-        ids = s.claim(token, size - len(kept), current_app.config["MIN_CONFIDENCE"], exclude=tried)
+        ids = s.claim(token, size - len(kept), current_app.config["MIN_CONFIDENCE"], exclude=tried + seen)
         if not ids:
             break
         tried += ids
@@ -108,9 +132,11 @@ def finding():
     state = current_round()
     if not state:
         return redirect(url_for("views.start"))
+    if state.get("review"):
+        return redirect(url_for("views.review"))
     if state.get("save"):
         return redirect(url_for("views.saved"))
-    while state["idx"] < len(state["ids"]):
+    while state["idx"] < len(state["ids"]) or (state.get("endless") and _next_batch(state)):
         item = store().finding(state["ids"][state["idx"]])
         # Another round may have taken it after this one's claim ran out.
         if item and item["status"] == "open" and item["claimed_by"] == state["token"]:
@@ -119,11 +145,37 @@ def finding():
                 for suggestion in item["suggestions"]:
                     suggestion.pop("translations", None)
             save_round(state)
+            done_before = state.get("tally", {}).get("words", 0)
             return render_template("finding.html", f=item, total=len(state["ids"]), current=state["idx"] + 1,
+                                   endless=state.get("endless"), count=done_before + state["idx"] + 1,
                                    article=article_url(item["title"]), limited=limited)
         state["idx"] += 1
     save_round(state)
     return redirect(url_for("views.done"))
+
+
+def _batch_stats(state: dict) -> dict:
+    outcomes = list(state["outcomes"].values())
+    saved_ids = [i for i in state["ids"] if state["outcomes"].get(str(i)) == "change"]
+    saved_pages = set(state["saved"])
+    fixed = sum(1 for f in store().findings_by_id(saved_ids) if f["page_id"] in saved_pages)
+    return dict(fixed=fixed, pages=len(saved_pages), correct=outcomes.count("correct"), skipped=outcomes.count("skip"),
+                words=state["idx"])
+
+
+def _next_batch(state: dict) -> bool:
+    """Endless list: adds this batch to the tally and claims the next one; False when nothing is left."""
+    if state["idx"] < len(state["ids"]) or state.get("review") or state.get("save"):
+        return False
+    tally = state.setdefault("tally", dict(fixed=0, pages=0, correct=0, skipped=0, words=0))
+    for key, value in _batch_stats(state).items():
+        tally[key] += value
+    # Words already shown are left out, so skipped or unsaved ones don't come straight back.
+    state["seen"] = (state.get("seen", []) + state["ids"])[-SEEN_LIMIT:]
+    store().release(state["token"])
+    ids = _claim_current(state["token"], BATCH, state["seen"])
+    state.update(ids=ids, idx=0, outcomes={}, choices={}, saved=[], translated=[])
+    return bool(ids)
 
 
 @bp.route("/round/decide", methods=["POST"])
@@ -148,10 +200,12 @@ def decide():
     # A dry run keeps decisions in the round only, so trial clicks change nothing in the database.
     if not current_app.config["DRY_RUN"]:
         store().decide(item, outcome, value if outcome == "change" else None)
+    contributions.record(correct=int(outcome == "correct"), skipped=int(outcome == "skip"))
     state["idx"] += 1
     page_id = item["page_id"]
     if _page_finished(state, page_id) and _changes(state, page_id):
-        _save_page(state, page_id)
+        # Nothing goes to the wiki until the editor has looked at the page's changes and chosen to save them.
+        state["review"] = page_id
     save_round(state)
     return redirect(url_for("views.finding"))
 
@@ -163,16 +217,10 @@ def _translations_allowed(state: dict, item: dict) -> bool:
     translated = state.setdefault("translated", [])
     if item["id"] in translated:
         return True
-    if not store().allow_lookup(_reader(), current_app.config["TRANSLATION_LIMIT"]):
+    if not store().allow_lookup(contributions.reader(), current_app.config["TRANSLATION_LIMIT"]):
         return False
     translated.append(item["id"])
     return True
-
-
-def _reader() -> str:
-    """A keyed hash of the signed-in name, so the limit's table holds no user names."""
-    name = session.get("user", "").encode("utf-8")
-    return hmac.new(current_app.config["SECRET_KEY"].encode("utf-8"), name, hashlib.sha256).hexdigest()
 
 
 def _chosen(item: dict, typed: str, picked: str) -> str:
@@ -223,12 +271,50 @@ def _save_page(state: dict, page_id: int) -> None:
             store().mark(ids, "fixed", "fixed")
         result["ok"] = True
         state["saved"].append(page_id)
+        contributions.record(fixed=len(items), pages=1)
     except (fixes.FixNotFound, EditConflict):
         result["error"] = "changed"
     except (ApiError, OSError) as error:
         log.warning("saving %s failed: %s", title, error)
         result["error"] = "failed"
     state["save"] = result
+
+
+@bp.route("/round/review")
+def review():
+    state = current_round()
+    if not state or not state.get("review"):
+        return redirect(url_for("views.finding"))
+    items = _changes(state, state["review"])
+    changes = [dict(wrong=f["word"], right=state["choices"][str(f["id"])], before=f["before"], after=f["after"]) for f in items]
+    return render_template("review.html", title=items[0]["title"] if items else "", changes=changes,
+                           article=article_url(items[0]["title"]) if items else "")
+
+
+@bp.route("/round/review", methods=["POST"])
+def review_decide():
+    state = current_round()
+    if not state or not state.get("review"):
+        return redirect(url_for("views.finding"))
+    page_id = state["review"]
+    state["review"] = None
+    if request.form.get("action") == "save":
+        _save_page(state, page_id)
+        save_round(state)
+        return redirect(url_for("views.saved"))
+    _unsave(state, page_id)
+    save_round(state)
+    return redirect(url_for("views.finding"))
+
+
+def _unsave(state: dict, page_id: int) -> None:
+    """Leaves the page as it is on the wiki; its findings go back to the list."""
+    page_items = _changes(state, page_id)
+    ids = [f["id"] for f in page_items]
+    store().release(state["token"], ids)
+    store().mark(ids, "open", "not-saved")
+    for i in ids:
+        state["outcomes"][str(i)] = "not-saved"
 
 
 @bp.route("/round/saved")
@@ -249,11 +335,7 @@ def after_save():
     if state:
         if state.get("save") and not state["save"]["ok"]:
             # Skipping the page: its changes stay unsaved and its findings go back to the list.
-            page_items = _changes(state, state["save"]["page_id"])
-            store().release(state["token"], [f["id"] for f in page_items])
-            store().mark([f["id"] for f in page_items], "open", "not-saved")
-            for f in page_items:
-                state["outcomes"][str(f["id"])] = "not-saved"
+            _unsave(state, state["save"]["page_id"])
         state["save"] = None
         save_round(state)
     return redirect(url_for("views.finding"))
@@ -274,9 +356,19 @@ def end_round():
     if state:
         remaining = state["ids"][state["idx"]:]
         store().release(state["token"], remaining)
+        # Words already changed on the page in hand are offered for review, not dropped.
+        pending = None
+        if state["idx"] and not state.get("save") and not state.get("review"):
+            last = store().finding(state["ids"][state["idx"] - 1])
+            if last and last["page_id"] not in state["saved"] and _changes(state, last["page_id"]):
+                pending = last["page_id"]
         state["idx"] = len(state["ids"])
         state["save"] = None
+        if pending is not None:
+            state["review"] = pending
         save_round(state)
+        if state.get("review"):
+            return redirect(url_for("views.review"))
     return redirect(url_for("views.done"))
 
 
@@ -285,12 +377,10 @@ def done():
     state = current_round()
     if not state:
         return redirect(url_for("views.start"))
-    outcomes = list(state["outcomes"].values())
-    saved_ids = [i for i in state["ids"] if state["outcomes"].get(str(i)) == "change"]
-    saved_pages = set(state["saved"])
-    fixed = sum(1 for f in store().findings_by_id(saved_ids) if f["page_id"] in saved_pages)
-    stats = dict(fixed=fixed, pages=len(saved_pages), correct=outcomes.count("correct"), skipped=outcomes.count("skip"))
-    return render_template("done.html", stats=stats)
+    stats = _batch_stats(state)
+    for key, value in state.get("tally", {}).items():
+        stats[key] += value
+    return render_template("done.html", stats=stats, mine=contributions.summary(contributions.by_day()))
 
 
 @bp.route("/home", methods=["POST"])

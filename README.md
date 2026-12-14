@@ -15,7 +15,7 @@ package, the `IMLA_*` settings and the checker program keep the short name `imla
 ```
  scan job (Python)                 checker (.NET 8)                web app (Flask)
  ─────────────────                 ────────────────                ───────────────
- reads pages (API or dump)  ─────▶ imla-checker: KurdiSpell.Core   start → finding → saved → done
+ reads pages (API or dump)  ─────▶ imla-checker: KurdiSpell.Core   start → finding → review → saved
  masks wikitext markup      ◀───── findings, suggestions,          claims findings, checks them against
  stores findings in the DB          meanings, translations          the current page, saves with OAuth
 ```
@@ -36,13 +36,23 @@ package, the `IMLA_*` settings and the checker program keep the short name `imla
   plain text replacement.
 - **The scan** (`flask --app imla scan`) stores findings in a database (SQLite locally, ToolsDB on
   Toolforge). Pages with the most sure findings come first.
-- **The web app** claims a round of 10, 20 or 30 findings for one editor, drops any word that has
-  already changed on the wiki, and after the last word of a page saves that page as one edit. The
+- **The web app** claims a list of 10 or 20 findings for one editor, or an endless list ("Bêsînor") that claims 30 at a time, drops any word that has
+  already changed on the wiki, and after the last word of a page (or when the editor ends the list)
+  shows that page's changes. Nothing is written until the editor presses "Qeyd bike"; "Qeyd neke"
+  leaves the page alone and puts its words back in the list. "Qeyd bike" saves the page as one edit. The
   edit is made against the current revision (`baserevid`), each word is found again by its
   surroundings, and if the page changed in a way that moved a word, nothing is saved and the
   "Rûpel piştî kontrolê hatiye guhartin" screen is shown.
 - **Decisions** (word, suggestion offered, replacement, outcome, confidence) are logged without user
   names. A word marked "Ev kelîme rast e" is not shown again for that page.
+- **Contributions** (words fixed, pages, words marked correct or skipped) are counted per editor and day
+  under a keyed hash of the user name, like the translation limit, and shown on the home screen and at
+  the end of a list. In a dry run they are kept in the session only. A new `IMLA_SECRET_KEY` starts
+  the counts again.
+- **Light or dark colours** follow the system until the editor picks one with the switch; the choice
+  is kept in the `imla_theme` cookie.
+- **Pictures** (the logo, favicon, the "kitab → kitêb" example and the step icons on the start screen) are inline SVG and
+  CSS; the page loads nothing from other sites.
 
 ### Why the checker runs in the scan job, not in the web app
 

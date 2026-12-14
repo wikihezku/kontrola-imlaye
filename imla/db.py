@@ -68,6 +68,20 @@ lookups = Table(
 )
 
 
+# Each editor's counts per day under the same keyed hash, so the tool can show them their own contributions.
+activity = Table(
+    "activity", metadata,
+    Column("reader", String(64), primary_key=True),
+    Column("day", Date, primary_key=True),
+    Column("fixed", Integer, nullable=False, default=0),
+    Column("pages", Integer, nullable=False, default=0),
+    Column("correct", Integer, nullable=False, default=0),
+    Column("skipped", Integer, nullable=False, default=0),
+)
+
+COUNTS = ("fixed", "pages", "correct", "skipped")
+
+
 def now() -> datetime:
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
@@ -109,6 +123,11 @@ class Store:
     def open_count(self, min_confidence: int) -> int:
         with self.engine.connect() as conn:
             return conn.execute(select(func.count()).select_from(findings).where(
+                findings.c.status == "open", findings.c.confidence >= min_confidence)).scalar_one()
+
+    def open_page_count(self, min_confidence: int) -> int:
+        with self.engine.connect() as conn:
+            return conn.execute(select(func.count(func.distinct(findings.c.page_id))).where(
                 findings.c.status == "open", findings.c.confidence >= min_confidence)).scalar_one()
 
     def last_scan(self) -> datetime | None:
@@ -204,6 +223,23 @@ class Store:
             conn.execute(update(lookups).where(lookups.c.reader == reader, lookups.c.day == today)
                          .values(count=lookups.c.count + 1))
             return True
+
+    def add_activity(self, reader: str, **counts: int) -> None:
+        """Adds to the reader's counts for today."""
+        today = now().date()
+        values = {k: counts.get(k, 0) for k in COUNTS}
+        with self.engine.begin() as conn:
+            where = and_(activity.c.reader == reader, activity.c.day == today)
+            if conn.execute(select(activity.c.reader).where(where)).first():
+                conn.execute(update(activity).where(where).values(**{k: activity.c[k] + v for k, v in values.items()}))
+            else:
+                conn.execute(insert(activity).values(reader=reader, day=today, **values))
+
+    def activity_by_day(self, reader: str) -> dict:
+        """The reader's counts by day, oldest first."""
+        with self.engine.connect() as conn:
+            rows = conn.execute(select(activity).where(activity.c.reader == reader).order_by(activity.c.day)).mappings()
+            return {r["day"]: {k: r[k] for k in COUNTS} for r in rows}
 
     def stats(self) -> dict:
         with self.engine.connect() as conn:
