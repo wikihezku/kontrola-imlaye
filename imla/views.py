@@ -54,7 +54,7 @@ def start():
     return render_template(
         "start.html", sizes=SIZES, size=session.get("size", SIZES[0]),
         open_count=s.open_count(cfg["MIN_CONFIDENCE"]),
-        last_scan=i18n.date(s.last_scan(), cfg["LANG"]), mine=mine,
+        page_count=s.open_page_count(cfg["MIN_CONFIDENCE"]), mine=mine,
     )
 
 

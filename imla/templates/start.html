@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 {% import "_icons.html" as icon with context %}
 {% import "_contrib.html" as contrib with context %}
-{# Open words and the last scan as two pills in the header. #}
-{% macro pills() %}{% if open_count or last_scan %}<dl class="pills">
-  {% if open_count %}<div class="pill">{{ icon.words() }}<dt class="sr-only">{{ t.pill_open_label }}</dt><dd><strong>{{ number(open_count) }}</strong> {{ t.pill_open }}</dd></div>{% endif %}
-  {% if last_scan %}<div class="pill">{{ icon.calendar() }}<dt class="sr-only">{{ t.pill_scan_label }}</dt><dd><strong>{{ last_scan }}</strong></dd></div>{% endif %}
+{# Open words and the pages they are on as two pills in the header. #}
+{% macro pills() %}{% if open_count %}<dl class="pills">
+  <div class="pill">{{ icon.words() }}<dt class="sr-only">{{ t.pill_open_label }}</dt><dd><strong>{{ number(open_count) }}</strong> {{ t.pill_open }}</dd></div>
+  <div class="pill">{{ icon.page() }}<dt class="sr-only">{{ t.pill_pages_label }}</dt><dd>{{ t.pill_pages_in }} <strong>{{ number(page_count) }}</strong> {{ t.pill_page if page_count == 1 else t.pill_pages }}</dd></div>
 </dl>{% endif %}{% endmacro %}
 {% block content %}
 <div class="screen start{% if user %} home{% endif %}">
@@ -21,7 +21,7 @@
   <figure class="example">
     <figcaption class="sr-only">{{ t.demo_sr.format(wrong=t.demo_wrong, right=t.demo_right) }}</figcaption>
     <div aria-hidden="true">
-      <div class="example-page"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg>{{ t.demo_page }}</div>
+      <div class="example-page">{{ icon.page(14) }}{{ t.demo_page }}</div>
       <p class="example-line">{{ t.demo_before }} <span class="wrong">{{ t.demo_wrong }}</span> {{ t.demo_after }}</p>
       <div class="example-chips"><span class="chip-pick">{{ icon.check(16) }}{{ t.demo_right }}</span><span class="chip-other">{{ t.demo_other }}</span><span class="chip-text">{{ t.is_correct_short }}</span></div>
     </div>

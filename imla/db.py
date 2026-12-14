@@ -125,6 +125,11 @@ class Store:
             return conn.execute(select(func.count()).select_from(findings).where(
                 findings.c.status == "open", findings.c.confidence >= min_confidence)).scalar_one()
 
+    def open_page_count(self, min_confidence: int) -> int:
+        with self.engine.connect() as conn:
+            return conn.execute(select(func.count(func.distinct(findings.c.page_id))).where(
+                findings.c.status == "open", findings.c.confidence >= min_confidence)).scalar_one()
+
     def last_scan(self) -> datetime | None:
         with self.engine.connect() as conn:
             return conn.execute(select(func.max(pages.c.scanned_at))).scalar()

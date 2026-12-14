@@ -232,7 +232,7 @@ def test_start_screen_shows_the_header_and_three_picture_steps(client):
     assert 'class="wrong">kitab<' in html and "kitêb" in html and "kitêban" in html
     assert html.count('<span class="ico') == 3
     assert all(name in html for name in ("Bibîne", "Rast bike", "Qeyd bike"))
-    assert "<strong>2</strong> li bendê" in html and "Kontrola dawî" in html
+    assert "<strong>2</strong> li bendê" in html and "li <strong>1</strong> rûpelî" in html
 
 
 def test_signed_in_home_keeps_the_numbers_but_not_the_steps(client):
