@@ -225,18 +225,19 @@ def test_start_screen_offers_an_endless_list(client):
     assert 'value="0"' in html and "Bêsînor" in html and 'value="30"' not in html
 
 
-def test_start_screen_shows_the_example_steps_and_tiles(client):
+def test_start_screen_shows_the_header_and_three_picture_steps(client):
     html = client.get("/").get_data(as_text=True)
     assert 'class="logo"' in html and ">Î<" not in html
-    assert "Mîsal" in html and "kitab" in html and "kitêb" in html
-    assert html.count('class="ico"') == 3
-    assert "kelîme li benda rastkirinê" in html and "<dd>2</dd>" in html and "kontrola dawî" in html
+    assert "Wîkîpediyaya kurdî," in html and "bê xeta îmlayê." in html
+    assert html.count('class="step card"') == 3
+    assert all(name in html for name in ("Bibîne", "Rast bike", "Qeyd bike"))
+    assert "<strong>2</strong> li bendê" in html and "Kontrola dawî" in html
 
 
-def test_signed_in_home_shows_the_tiles_without_the_intro(client):
+def test_signed_in_home_keeps_the_numbers_but_not_the_steps(client):
     client.get("/login")
     html = client.get("/").get_data(as_text=True)
-    assert "kelîme li benda rastkirinê" in html and "Mîsal" not in html
+    assert "<strong>2</strong> li bendê" in html and 'class="step card"' not in html and "bê xeta îmlayê" not in html
 
 
 def test_favicon_is_served_from_the_tool(client):
